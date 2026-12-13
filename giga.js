@@ -81,9 +81,15 @@ function init() {
             return null
         }
 
+        const CARD_CHIP_CSS = "position:absolute;right:.35rem;bottom:2.1rem;z-index:20;display:inline-flex;align-items:center;gap:.3rem;" +
+            "background:#0b0b0b;color:#FFCE00;border:1px solid rgba(255,206,0,.45);border-radius:999px;padding:.18rem .45rem;" +
+            "font-size:.7rem;font-weight:700;letter-spacing:.04em;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.5);pointer-events:none"
+        let cardsSeen = 0, cardsBadged = 0
+
         async function decorateCard(card) {
+            cardsSeen++
             try {
-                const id = card.attributes && card.attributes["data-media-id"]
+                const id = (card.attributes && card.attributes["data-media-id"]) || (await card.getAttribute("data-media-id"))
                 const body = await card.queryOne("[data-media-entry-card-body]")
                 if (!body) return
                 const existing = await body.queryOne("[data-giga-de]")
@@ -92,11 +98,12 @@ function init() {
                 if (existing) return
                 const chip = await ctx.dom.createElement("span")
                 chip.setAttribute("data-giga-de", "true")
-                chip.setAttribute("class", "giga-de")
+                chip.setCssText(CARD_CHIP_CSS)
                 chip.setAttribute("title", info.tip)
                 chip.setInnerHTML(FLAG + "<span>DE</span>")
                 body.append(chip)
-            } catch (e) { }
+                cardsBadged++
+            } catch (e) { console.error("GIGA card badge: " + e) }
         }
 
         async function decoratePage(container) {
@@ -110,11 +117,12 @@ function init() {
                 }
                 const badge = await ctx.dom.createElement("span")
                 badge.setAttribute("data-giga-de-page", currentId)
-                badge.setAttribute("class", "giga-de-page" + (info.kind === "sub" ? " giga-sub" : ""))
+                badge.setCssText("display:inline-flex;align-items:center;gap:.4rem;background:#0b0b0b;border-radius:var(--radius-md,.5rem);padding:.3rem .6rem;font-size:.8rem;font-weight:600;line-height:1;" +
+                    (info.kind === "sub" ? "color:#e5e5e5;border:1px solid rgba(221,0,0,.55)" : "color:#FFCE00;border:1px solid rgba(255,206,0,.45)"))
                 badge.setAttribute("title", info.tip)
                 badge.setInnerHTML(FLAG + "<span>" + info.text + "</span>")
                 container.append(badge)
-            } catch (e) { }
+            } catch (e) { console.error("GIGA page badge: " + e) }
         }
 
         // ---------------------------------------------------------------- torrent filter chips
@@ -238,20 +246,33 @@ function init() {
         }
 
         // ---------------------------------------------------------------- surprise me
-        function surprise(statuses) {
+        async function surprise(statuses) {
             try {
-                const col = $anilist.getAnimeCollection(false)
-                const lists = (col && col.MediaListCollection && col.MediaListCollection.lists) || []
+                let col = await $anilist.getAnimeCollection(false)
+                if (!col || !(col.MediaListCollection || col.mediaListCollection)) col = await $anilist.getRawAnimeCollection(false)
+                const mlc = col && (col.MediaListCollection || col.mediaListCollection)
+                const lists = (mlc && (mlc.lists || mlc.Lists)) || []
                 const pool = []
-                for (const l of lists) {
-                    if (statuses && !statuses.includes(l.status)) continue
-                    for (const e of (l.entries || [])) if (e.media && e.media.id) pool.push(e.media)
+                const seen = []
+                for (let i = 0; i < lists.length; i++) {
+                    const l = lists[i]
+                    if (!l) continue
+                    const status = String(l.status || l.Status || "").toUpperCase()
+                    seen.push(status + ":" + ((l.entries && l.entries.length) || 0))
+                    if (statuses && !statuses.includes(status)) continue
+                    const entries = l.entries || l.Entries || []
+                    for (let j = 0; j < entries.length; j++) {
+                        const m = entries[j] && (entries[j].media || entries[j].Media)
+                        if (m && m.id) pool.push(m)
+                    }
                 }
+                console.log("GIGA surprise: lists " + seen.join(", ") + ", picked from " + pool.length)
                 if (!pool.length) { ctx.toast.info("Nothing on that list yet"); return }
                 const pick = pool[Math.floor(Math.random() * pool.length)]
                 tray.close()
                 ctx.screen.navigateTo("/entry", { id: String(pick.id) })
                 const title = (pick.title && (pick.title.userPreferred || pick.title.english || pick.title.romaji)) || "a random anime"
+                // navigation is enough; the toast confirms what was picked
                 ctx.toast.success("Surprise: " + title)
             } catch (e) {
                 ctx.toast.error("GIGA could not read your lists: " + e)
@@ -297,6 +318,11 @@ function init() {
             } catch (e) { }
         }
 
+        ctx.setInterval(() => {
+            if (cardsSeen) console.log("GIGA: cards seen " + cardsSeen + ", German badges added " + cardsBadged)
+            cardsSeen = 0; cardsBadged = 0
+        }, 60000)
+
         ctx.dom.onReady(() => {
             ensureStyle()
             ctx.screen.loadCurrent()
@@ -304,6 +330,9 @@ function init() {
             ctx.dom.observe(PAGE, (els) => { for (const p of els) decoratePage(p) })
             ctx.dom.observe(TORRENTS, (els) => { for (const t of els) ensureBar(t) })
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })
+            // Cards already on screen when the plugin starts
+            refreshAll()
+            ctx.setTimeout(refreshAll, 1500)
         })
         ctx.screen.onNavigate(() => {
             if (!currentPath.startsWith("/entry")) active.clear()
