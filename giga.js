@@ -458,16 +458,24 @@ render();})();</script></body></html>`
             return true
         }
 
-        let applying = false, again = false
+        // Two page queries per run, nothing per result: a per-result lookup can hang when Seanime
+        // replaces the list mid-run (switching provider, new search), which froze the chips.
+        let applying = false, again = false, applyingSince = 0
         async function applyFilters() {
-            if (applying) { again = true; return }
+            if (applying && Date.now() - applyingSince < 4000) { again = true; return }
             applying = true
+            applyingSince = Date.now()
             try {
-                const items = await ctx.dom.query("[data-torrent-preview-item]")
+                const [items, cachedItems] = await Promise.all([
+                    ctx.dom.query("[data-torrent-preview-item]"),
+                    ctx.dom.query("[data-torrent-preview-item]:has([data-torrent-preview-item-debrid-cached-badge])"),
+                ])
+                const cachedIds = new Set(cachedItems.map(i => i.id))
                 const counts = {}
                 for (const c of CHIPS) counts[c.key] = 0
                 for (const item of items) {
-                    const info = await itemInfo(item)
+                    const info = releaseInfo((item.attributes && item.attributes["data-torrent-name"]) || "")
+                    info.cached = cachedIds.has(item.id)
                     for (const c of CHIPS) if (c.test(info)) counts[c.key]++
                     // Only touch the element when its state changes (avoids feeding the observer)
                     const hide = !!(prefs.filters && active.size && !matches(info))
