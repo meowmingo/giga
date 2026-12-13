@@ -227,6 +227,25 @@ function init() {
             pageBusy = false
         }
 
+        function unhidePill(id) {
+            try {
+                const h = hiddenPills()
+                if (id) delete h[id]; else for (const k in h) delete h[k]
+                $storage.set("giga.hiddenPills", h)
+            } catch (e) { }
+            pillId = ""; pillAt = 0
+            scanPage()
+        }
+        try {
+            const showItem = ctx.action.newAnimePageDropdownItem({ label: "Show German dub info" })
+            showItem.onClick((e) => {
+                const id = e && e.media && e.media.id ? String(e.media.id) : currentId
+                unhidePill(id)
+                ctx.toast.info("German dub info shown again")
+            })
+            showItem.mount()
+        } catch (e) { console.error("GIGA menu: " + e) }
+
         async function clearGerman() {
             try {
                 for (const c of await ctx.dom.query("[data-giga-de-chip], [data-giga-de-pill]")) c.remove()
@@ -404,6 +423,8 @@ function init() {
             ], { gap: 2 }),
             tray.text("Surprise me opens a random anime from your Planning list.", { style: { fontSize: ".75rem", opacity: ".6" } }),
             tray.switch("German dub badges", { fieldRef: fGerman }),
+            tray.button("Show hidden German dub pills again", { intent: "gray-subtle", size: "sm",
+                onClick: ctx.eventHandler("giga-unhide-all", () => { unhidePill(""); ctx.toast.success("All German dub pills are shown again") }) }),
             tray.switch("Torrent filter chips", { fieldRef: fFilters }),
             tray.switch("Smoother cards & scrollbars", { fieldRef: fPolish }),
         ], { gap: 3 }))
