@@ -70,7 +70,8 @@ function init() {
         let currentPath = "", currentId = ""
         ctx.screen.onNavigate((e) => {
             currentPath = e.pathname || ""
-            currentId = (e.searchParams && e.searchParams.id) || ""
+            currentId = String((e.searchParams && e.searchParams.id) || "")
+            try { scanPage() } catch (err) { }
         })
 
         // ---------------------------------------------------------------- German badges
@@ -101,9 +102,18 @@ function init() {
             ])
             chip.setAttribute("data-giga-de-chip", "true")
             chip.setAttribute("title", info.tip)
-            chip.setCssText(CARD_CHIP_CSS + ";margin-left:.35rem;vertical-align:middle")
+            chip.setCssText(CARD_CHIP_CSS + ";margin-left:auto;vertical-align:middle")
             chip.setInnerHTML(FLAG + MIC)
-            if (row) { row.after(chip); return true }
+            if (row) {
+                row.setStyle("flex-shrink", "0"); row.setStyle("white-space", "nowrap")
+                const parent = await row.getParent()
+                if (parent) {
+                    parent.setStyle("display", "flex"); parent.setStyle("flex-wrap", "wrap"); parent.setStyle("align-items", "center")
+                    parent.setStyle("justify-content", "flex-start"); parent.setStyle("column-gap", ".35rem"); parent.setStyle("row-gap", ".25rem")
+                }
+                row.after(chip)
+                return true
+            }
             const section = await card.queryOne("[data-media-entry-card-title-section]")
             if (!section) return false
             section.append(chip)
@@ -163,70 +173,64 @@ function init() {
             if (cardsAgain) { cardsAgain = false; scanCards() }
         }
 
-        // "German Dub · complete · 24/24 · ━━ · Hide" pill under the cover on the anime page
+        // German dub panel under the anime details (Seanime's "after-media-entry-details" slot),
+        // with Hide / Show per anime
         function hiddenPills() { try { return $storage.get("giga.hiddenPills") || {} } catch (e) { return {} } }
-        let pageBusy = false, pillId = "", pillAt = 0
-        async function scanPage() {
-            if (pageBusy) return
-            pageBusy = true
+        const PANEL_HTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+html{color-scheme:dark;overflow:hidden}*{box-sizing:border-box}
+body{margin:0;padding:2px 0 6px;background:transparent;color:#ececf1;font:12.5px/1.3 Inter,system-ui,"Segoe UI",sans-serif}
+.p{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:5px 6px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,206,0,.13);color:#FFCE00;flex:none}
+.f{display:block;width:16px;height:11px;border-radius:2px;overflow:hidden;flex:none}
+.k{font-weight:650;white-space:nowrap}.m{color:rgba(236,236,241,.55);white-space:nowrap}
+.s{width:1px;height:14px;background:rgba(255,255,255,.1);flex:none}
+.g{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.b{width:48px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#444 0%,#DD0000 55%,#FFCE00 100%)}
+.t{color:rgba(236,236,241,.4);font-size:11px}
+button{all:unset;cursor:pointer;font-size:11.5px;color:rgba(236,236,241,.55);padding:3px 10px;border-radius:999px;white-space:nowrap}
+button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.off .i{background:rgba(255,255,255,.06);color:rgba(236,236,241,.5)}
+</style></head><body>
+<div class="p" id="p">
+<div class="i"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg></div>
+<svg class="f" viewBox="0 0 5 3"><rect width="5" height="1" fill="#000"/><rect width="5" height="1" y="1" fill="#DD0000"/><rect width="5" height="1" y="2" fill="#FFCE00"/></svg>
+<span class="k" id="k"></span><span class="m" id="st"></span>
+<span class="s" id="sp"></span><span class="g" id="g"><span class="m" id="c"></span><span class="b"><i id="bi"></i></span></span>
+<span class="t" id="src"></span><button id="tg"></button>
+</div>
+<script>(function(){
+var $=function(i){return document.getElementById(i)},d={};
+function render(){
+  var off=!!d.hidden;$("p").classList.toggle("off",off);
+  $("k").textContent=d.label||"German Dub";
+  $("st").textContent=off?"hidden for this show":(d.state||"");
+  var prog=!off&&d.total>0;$("g").style.display=prog?"flex":"none";$("sp").style.display=prog?"block":"none";
+  if(prog){$("c").textContent=d.done+"/"+d.total;$("bi").style.width=Math.min(100,Math.round(100*d.done/d.total))+"%"}
+  $("src").textContent=off?"":(d.source||"");$("tg").textContent=off?"Show":"Hide";
+}
+$("tg").addEventListener("click",function(){if(window.webview)window.webview.send("toggle",{v:true})});
+if(window.webview)window.webview.on("de",function(x){if(x){d=x;render()}});
+render();})();</script></body></html>`
+
+        let panel = null
+        const panelState = ctx.state({})
+        try {
+            panel = ctx.newWebview({ slot: "after-media-entry-details", fullWidth: true, autoHeight: true, hidden: true })
+            panel.channel.sync("de", panelState)
+            panel.channel.on("toggle", () => {
+                if (!currentId) return
+                setPillHidden(currentId, !hiddenPills()[currentId])
+            })
+            panel.setContent(() => PANEL_HTML)
+        } catch (e) { console.error("GIGA panel: " + e) }
+
+        function setPillHidden(id, hide) {
             try {
-                const page = await ctx.dom.queryOne("[data-anime-entry-page]")
-                const pills = await ctx.dom.query("[data-giga-de-pill]")
-                if (!page || !prefs.german) { for (const o of pills) o.remove(); pageBusy = false; return }
-                let id = ""
-                try { id = String(JSON.parse(page.attributes["data-media"] || "{}").id || "") } catch (e) { }
-                if (!id) id = currentId
-                let keep = false
-                for (const o of pills) {
-                    if (!keep && o.attributes["data-giga-de-pill"] === id) keep = true
-                    else o.remove()
-                }
-                // Just inserted for this anime: the page may not show it yet, don't add another
-                if (!keep && pillId === id && Date.now() - pillAt < 6000) keep = true
-                const info = germanInfo(id)
-                if (keep || !info || hiddenPills()[id]) { pageBusy = false; return }
-                pillId = id; pillAt = Date.now()
-                const cover = await ctx.dom.queryOne("[data-media-page-header-entry-details-cover-image-container]")
-                if (!cover) { pageBusy = false; return }
-
-                const isDub = info.kind === "dub"
-                const label = isDub ? "German Dub" : "German Sub"
-                const state = isDub ? (info.source === "aniSearch" ? "available" : info.complete ? "complete" : "partial") : "subs only"
-                const count = isDub ? (info.total ? `${info.dub}/${info.total}` : "") : `${info.sub}/${info.total}`
-                const pct = isDub ? (info.total ? Math.round(100 * info.dub / info.total) : 100) : Math.round(100 * info.sub / Math.max(1, info.total))
-                const bar = isDub ? "linear-gradient(90deg,#3f3f46 0%,#DD0000 55%,#FFCE00 100%)" : "linear-gradient(90deg,#52525b,#a1a1aa)"
-
-                const pill = await ctx.dom.createElement("div")
-                pill.setAttribute("data-giga-de-pill", id)
-                pill.setAttribute("title", info.tip)
-                pill.setCssText("position:absolute;left:0;right:0;top:calc(100% + .75rem);z-index:5;display:flex;align-items:center;gap:.65rem;" +
-                    "padding:.4rem .9rem .4rem .4rem;border-radius:999px;background:rgba(20,20,24,.85);border:1px solid rgba(255,255,255,.08);" +
-                    "backdrop-filter:blur(6px);font-size:.95rem;line-height:1;white-space:nowrap")
-                pill.setInnerHTML(
-                    '<span style="display:inline-flex;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;border-radius:999px;background:rgba(255,206,0,.12);color:#FFCE00;flex:none">' + MIC + '</span>' +
-                    '<span style="font-weight:700;color:#fff">' + label + '</span>' +
-                    '<span style="color:rgba(255,255,255,.55)">' + state + '</span>' +
-                    (count ? '<span style="width:1px;height:1.1rem;background:rgba(255,255,255,.15);flex:none"></span><span style="color:rgba(255,255,255,.8)">' + count + '</span>' : '') +
-                    '<span style="flex:1;min-width:2rem;height:.3rem;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden">' +
-                    '<span style="display:block;height:100%;width:' + pct + '%;background:' + bar + '"></span></span>')
-                const hide = await ctx.dom.createElement("span")
-                hide.setAttribute("style", "cursor:pointer;color:rgba(255,255,255,.55);font-size:.85rem;flex:none")
-                hide.setInnerHTML("Hide")
-                hide.addEventListener("click", () => {
-                    try { const h = hiddenPills(); h[id] = true; $storage.set("giga.hiddenPills", h) } catch (e) { }
-                    pill.remove()
-                    pillId = id; pillAt = Date.now() + 1e12
-                })
-                pill.append(hide)
-
-                // Let the pill hang below the cover, keeping the cover's rounded corners
-                const inner = (await cover.getChildren())[0]
-                if (inner) { inner.setStyle("overflow", "hidden"); inner.setStyle("border-radius", "inherit") }
-                cover.setStyle("overflow", "visible")
-                cover.setStyle("margin-bottom", "3.5rem")
-                cover.append(pill)
-            } catch (e) { console.error("GIGA page: " + e) }
-            pageBusy = false
+                const h = hiddenPills()
+                if (hide) h[id] = true; else delete h[id]
+                $storage.set("giga.hiddenPills", h)
+            } catch (e) { }
+            scanPage()
         }
 
         function unhidePill(id) {
@@ -235,23 +239,54 @@ function init() {
                 if (id) delete h[id]; else for (const k in h) delete h[k]
                 $storage.set("giga.hiddenPills", h)
             } catch (e) { }
-            pillId = ""; pillAt = 0
             scanPage()
         }
+
+        // ⋮ menu on the anime page: "Hide German dub info" / "Show German dub info"
+        let menuItem = null, menuMounted = false
         try {
-            const showItem = ctx.action.newAnimePageDropdownItem({ label: "Show German dub info" })
-            showItem.onClick((e) => {
+            menuItem = ctx.action.newAnimePageDropdownItem({ label: "Hide German dub info" })
+            menuItem.onClick((e) => {
                 const id = e && e.media && e.media.id ? String(e.media.id) : currentId
-                unhidePill(id)
-                ctx.toast.info("German dub info shown again")
+                if (!id) return
+                const hide = !hiddenPills()[id]
+                setPillHidden(id, hide)
+                ctx.toast.info(hide ? "German dub info hidden for this show" : "German dub info shown again")
             })
-            showItem.mount()
         } catch (e) { console.error("GIGA menu: " + e) }
+        function syncMenuItem(visible) {
+            if (!menuItem) return
+            try {
+                if (visible) {
+                    menuItem.setLabel(hiddenPills()[currentId] ? "Show German dub info" : "Hide German dub info")
+                    if (!menuMounted) { menuItem.mount(); menuMounted = true }
+                } else if (menuMounted) { menuItem.unmount(); menuMounted = false }
+            } catch (e) { }
+        }
+
+        function scanPage() {
+            if (!panel) return
+            try {
+                const onEntry = currentPath === "/entry" && currentId
+                const info = onEntry && prefs.german ? germanInfo(currentId) : null
+                if (!info) { panel.hide(); syncMenuItem(false); return }
+                const isDub = info.kind === "dub"
+                panelState.set({
+                    label: isDub ? "German Dub" : "German Sub",
+                    state: isDub ? (info.source === "aniSearch" ? "available" : info.complete ? "complete" : "partial") : "subtitles only",
+                    done: isDub ? info.dub : info.sub,
+                    total: info.total || 0,
+                    source: info.source || "",
+                    hidden: !!hiddenPills()[currentId],
+                })
+                panel.show()
+                syncMenuItem(true)
+            } catch (e) { console.error("GIGA page: " + e) }
+        }
 
         async function clearGerman() {
             try {
                 for (const c of await ctx.dom.query("[data-giga-de-chip], [data-giga-de-pill]")) c.remove()
-                for (const c of await ctx.dom.query("[data-media-page-header-entry-details-cover-image-container]")) { c.removeStyle("overflow"); c.removeStyle("margin-bottom") }
                 for (const c of await ctx.dom.query("[data-giga-de]")) c.removeAttribute("data-giga-de")
             } catch (e) { }
         }
@@ -584,7 +619,7 @@ function init() {
             if (scanning) return
             scanning = true
             try {
-                await scanCards(); await scanPage()
+                await scanCards()
                 if (dub.enabled && dubReady) handleCovers(await ctx.dom.query("[data-media-entry-card-container]:not([data-giga-dub])"))
             } catch (e) { }
             scanning = false
@@ -602,7 +637,6 @@ function init() {
             ctx.dom.observe("[data-media-entry-card-container]:not([data-giga-dub])", (cards) => handleCovers(cards))
             ctx.dom.observe("[data-media-entry-card-hover-popup-banner-container]:not([data-giga-dub])", (p) => handlePopups(p))
             loadDubData()
-            ctx.dom.observe("[data-media-page-header-entry-details-cover-image-container]", () => scanPage())
             ctx.dom.observe(TORRENTS, (els) => { for (const t of els) ensureBar(t) })
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })
             // Cards already on screen when the plugin starts
