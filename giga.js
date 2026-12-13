@@ -91,19 +91,37 @@ function init() {
             "border-radius:.5rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,206,0,.45);color:#FFCE00;line-height:1"
         let cardsSeen = 0, cardsBadged = 0, cardsBusy = false, cardsAgain = false, lastRecheck = 0
 
+        // One lookup + one insert per card, so the icon shows up as the card appears
         async function addCardChip(card, info) {
-            const row = await card.queryOne("[data-media-entry-card-title-section-year-season]")
-            const target = row ? await row.getParent() : await card.queryOne("[data-media-entry-card-title-section]")
-            if (!target) return false
-            if (await target.queryOne("[data-giga-de-chip]")) return true
-            const chip = await ctx.dom.createElement("span")
+            const [row, chip] = await Promise.all([
+                card.queryOne("[data-media-entry-card-title-section-year-season]"),
+                ctx.dom.createElement("span"),
+            ])
             chip.setAttribute("data-giga-de-chip", "true")
             chip.setAttribute("title", info.tip)
-            chip.setCssText(CARD_CHIP_CSS)
+            chip.setCssText(CARD_CHIP_CSS + ";margin-left:.35rem;vertical-align:middle")
             chip.setInnerHTML(FLAG + MIC)
-            if (row) { target.setStyle("display", "flex"); target.setStyle("align-items", "center"); target.setStyle("gap", ".35rem"); target.setStyle("flex-wrap", "wrap") }
-            target.append(chip)
+            if (row) { row.after(chip); return true }
+            const section = await card.queryOne("[data-media-entry-card-title-section]")
+            if (!section) return false
+            section.append(chip)
             return true
+        }
+
+        // Cards handed over by the observer already carry their attributes: decide right away
+        function handleCards(cards) {
+            if (!prefs.german) return
+            for (const card of cards) {
+                const attrs = card.attributes || {}
+                if (attrs["data-giga-de"]) continue
+                const type = attrs["data-media-type"] || ""
+                const id = attrs["data-media-id"] || ""
+                cardsSeen++
+                const info = id && (!type || type === "anime") ? germanInfo(id) : null
+                if (!info || info.kind !== "dub") { card.setAttribute("data-giga-de", "none"); continue }
+                card.setAttribute("data-giga-de", "dub")
+                addCardChip(card, info).then(ok => { if (ok) cardsBadged++ }).catch(e => console.error("GIGA card: " + e))
+            }
         }
 
         async function scanCards() {
@@ -418,7 +436,7 @@ function init() {
         ctx.dom.onReady(() => {
             ensureStyle()
             ctx.screen.loadCurrent()
-            ctx.dom.observe("[data-media-entry-card-container]:not([data-giga-de])", () => scanCards())
+            ctx.dom.observe("[data-media-entry-card-container]:not([data-giga-de])", (cards) => handleCards(cards))
             ctx.dom.observe("[data-media-page-header-entry-details-cover-image-container]", () => scanPage())
             ctx.dom.observe(TORRENTS, (els) => { for (const t of els) ensureBar(t) })
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })
