@@ -48,8 +48,9 @@ function init() {
             .giga-chip.zero { opacity:.4; }
             .giga-clear { cursor:pointer; font-size:.75rem; color:rgba(255,255,255,.5); padding:.3rem .4rem; }
             .giga-clear:hover { color:#fff; }
+            .group\/media-entry-card:hover .giga-dub-cover { opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
         `
-        let styleEl = null
+        let styleEl = null, styleAttached = false
         async function ensureStyle() {
             try {
                 if (!styleEl) {
@@ -59,6 +60,7 @@ function init() {
                 }
                 const body = await ctx.dom.queryOne("body")
                 if (!body) return
+                if (!styleAttached) { body.append(styleEl); styleAttached = true }
                 if (prefs.polish) body.setAttribute("data-giga-polish", "true")
                 else body.removeAttribute("data-giga-polish")
             } catch (e) { console.error("GIGA style: " + e) }
@@ -254,6 +256,120 @@ function init() {
             } catch (e) { }
         }
 
+        // ---------------------------------------------------------------- dub badges on covers (MyDubList data)
+        // Data: MyDubList by Joelis57 (https://github.com/Joelis57/MyDubList), CC BY 4.0.
+        // A round microphone badge on the cover of anime that have a dub in the chosen language.
+        // For German, the badge shows the German flag and also uses GIGA's AniWorld/aniSearch data.
+        const DUB_LANGS = ["arabic","catalan","chinese","danish","dutch","english","finnish","french","german","hebrew","hindi","hungarian",
+            "indonesian","italian","japanese","korean","lithuanian","norwegian","polish","portuguese","russian","spanish","swedish","tagalog","thai","turkish","vietnamese"]
+        const DUB_COLORS = { default: "#6366f1", green: "#16a34a", red: "#dc2626", blue: "#2563eb", orange: "#ea580c" }
+        const dub = Object.assign({ enabled: true, lang: "english", conf: "normal", pos: "beside", color: "default" }, safeGet("giga.dub") || {})
+        const dubIds = new Set()
+        let dubReady = false, dubStatus = "Loading..."
+
+        async function loadDubData() {
+            dubReady = false; dubIds.clear(); dubStatus = "Loading..."
+            try {
+                tray.update()
+                const base = "https://raw.githubusercontent.com/Joelis57/MyDubList/refs/heads/main/dubs/"
+                const [listRes, mapRes] = await Promise.all([
+                    ctx.fetch(`${base}confidence/${dub.conf}/dubbed_${dub.lang}.json`),
+                    ctx.fetch(`${base}mappings/mappings_anilist.jsonl`),
+                ])
+                if (listRes.status !== 200 || mapRes.status !== 200) throw new Error("download failed (" + listRes.status + "/" + mapRes.status + ")")
+                const list = await listRes.json()
+                const mal = new Set((list && list.dubbed) || [])
+                const text = await mapRes.text()
+                for (const line of text.split("\n")) {
+                    if (!line) continue
+                    try {
+                        const m = JSON.parse(line)
+                        if (mal.has(m.mal_id) && m.anilist_id) dubIds.add(String(m.anilist_id))
+                    } catch (e) { }
+                }
+                if (dub.lang === "german") {
+                    for (const k in GERMAN) if (GERMAN[k][0] > 0) dubIds.add(k)
+                    for (const k of ANISEARCH_DUB) dubIds.add(k)
+                }
+                dubReady = true
+                dubStatus = `${dub.lang[0].toUpperCase() + dub.lang.slice(1)}: ${dubIds.size} anime`
+            } catch (e) {
+                dubStatus = "Error: " + e
+                console.error("GIGA dubs: " + e)
+            }
+            tray.update()
+            resetCoverBadges()
+        }
+
+        function coverBadgeHtml() {
+            const isGerman = dub.lang === "german"
+            const bg = isGerman ? "#0b0b0b" : (DUB_COLORS[dub.color] || DUB_COLORS.default)
+            const fg = isGerman ? "#FFCE00" : "#ffffff"
+            const border = isGerman ? "border:1px solid rgba(255,206,0,.55);" : ""
+            return '<span style="display:inline-flex;align-items:center;justify-content:center;gap:.3rem;height:1.75rem;min-width:1.75rem;padding:0 .55rem;' +
+                'border-radius:999px;box-shadow:0 4px 10px rgba(0,0,0,.4);' + border + 'background:' + bg + ';color:' + fg + '">' +
+                (isGerman ? FLAG : "") + MIC.replace('width="13" height="13"', 'width="16" height="16"') + "</span>"
+        }
+
+        const coverHandled = new Set()
+        async function addCoverBadge(container, id, inPopup) {
+            const target = inPopup ? container : await container.queryOne("[data-media-entry-card-body]")
+            if (!target) return
+            const releasing = await target.queryOne("[data-media-entry-card-body-releasing-badge-container], [data-media-entry-card-body-next-airing-badge-container], [data-media-entry-card-hover-popup-banner-releasing-badge-container]")
+            let top = "8px", right = "4px"
+            if (releasing) { if (dub.pos === "below") top = "40px"; else right = "52px" }
+            const badge = await ctx.dom.createElement("div")
+            badge.setAttribute("data-giga-dub-badge", "true")
+            badge.setAttribute("class", inPopup ? "giga-dub-popup" : "giga-dub-cover")
+            badge.setAttribute("title", "Dubbed (" + dub.lang + ")")
+            badge.setCssText("position:absolute;z-index:" + (inPopup ? "60" : "10") + ";top:" + top + ";right:" + right + ";pointer-events:auto;transition:opacity .2s ease, transform .2s ease")
+            badge.setInnerHTML(coverBadgeHtml())
+            target.setStyle("position", "relative")
+            target.append(badge)
+        }
+
+        function handleCovers(cards) {
+            if (!dub.enabled || !dubReady) return
+            for (const card of cards) {
+                const attrs = card.attributes || {}
+                if (attrs["data-giga-dub"] || coverHandled.has(card.id)) continue
+                coverHandled.add(card.id)
+                const type = attrs["data-media-type"] || ""
+                const id = attrs["data-media-id"] || ""
+                const yes = id && (!type || type === "anime") && dubIds.has(id)
+                card.setAttribute("data-giga-dub", yes ? "yes" : "no")
+                if (yes) addCoverBadge(card, id, false).catch(e => console.error("GIGA dub badge: " + e))
+            }
+        }
+
+        // The hover preview has no ID of its own: walk up to the card it belongs to
+        const popupHandled = new Set()
+        async function handlePopups(popups) {
+            if (!dub.enabled || !dubReady) return
+            for (const popup of popups) {
+                if (popupHandled.has(popup.id) || (popup.attributes || {})["data-giga-dub"]) continue
+                popupHandled.add(popup.id)
+                try {
+                    let el = popup, id = ""
+                    for (let i = 0; i < 8 && el && !id; i++) {
+                        el = await el.getParent()
+                        if (el) id = (el.attributes || {})["data-media-id"] || ""
+                    }
+                    popup.setAttribute("data-giga-dub", id && dubIds.has(id) ? "yes" : "no")
+                    if (id && dubIds.has(id)) await addCoverBadge(popup, id, true)
+                } catch (e) { }
+            }
+        }
+
+        async function resetCoverBadges() {
+            try {
+                coverHandled.clear(); popupHandled.clear()
+                for (const b of await ctx.dom.query("[data-giga-dub-badge]")) b.remove()
+                for (const c of await ctx.dom.query("[data-giga-dub]")) c.removeAttribute("data-giga-dub")
+                if (dub.enabled && dubReady) handleCovers(await ctx.dom.query("[data-media-entry-card-container]"))
+            } catch (e) { }
+        }
+
         // ---------------------------------------------------------------- torrent filter chips
         const WEB_GROUPS = /^\[(?:SubsPlease|Erai-raws|HorribleSubs|ToonsHub|Tsundere-Raws|SubsPlus\+|Yameii|VARYG|ASW|DKB)\]/i
         function releaseInfo(n) {
@@ -415,6 +531,8 @@ function init() {
         fGerman.onValueChange((v) => { prefs.german = v; savePrefs(); refreshAll() })
         fFilters.onValueChange((v) => { prefs.filters = v; savePrefs(); refreshAll() })
         fPolish.onValueChange((v) => { prefs.polish = v; savePrefs(); ensureStyle() })
+        const fDubOn = ctx.fieldRef(dub.enabled), fDubLang = ctx.fieldRef(dub.lang), fDubConf = ctx.fieldRef(dub.conf)
+        const fDubPos = ctx.fieldRef(dub.pos), fDubColor = ctx.fieldRef(dub.color)
         tray.render(() => tray.stack([
             tray.text("GIGA", { style: { fontWeight: "700", fontSize: "1rem" } }),
             tray.flex([
@@ -425,6 +543,18 @@ function init() {
             tray.switch("German dub badges", { fieldRef: fGerman }),
             tray.button("Show hidden German dub pills again", { intent: "gray-subtle", size: "sm",
                 onClick: ctx.eventHandler("giga-unhide-all", () => { unhidePill(""); ctx.toast.success("All German dub pills are shown again") }) }),
+            tray.switch("Dub badges on covers", { fieldRef: fDubOn }),
+            tray.select("Dub language", { options: DUB_LANGS.map(l => ({ label: l[0].toUpperCase() + l.slice(1), value: l })), fieldRef: fDubLang }),
+            tray.select("Confidence", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fDubConf }),
+            tray.select("Badge position", { options: [{ label: "Beside (left)", value: "beside" }, { label: "Below", value: "below" }], fieldRef: fDubPos }),
+            tray.select("Badge color", { options: [{ label: "Default (Indigo)", value: "default" }, { label: "Green", value: "green" }, { label: "Red", value: "red" }, { label: "Blue", value: "blue" }, { label: "Orange", value: "orange" }], fieldRef: fDubColor }),
+            tray.button("Save & reload dub badges", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-dub-save", () => {
+                const langChanged = fDubLang.current !== dub.lang || fDubConf.current !== dub.conf
+                dub.enabled = fDubOn.current; dub.lang = fDubLang.current; dub.conf = fDubConf.current; dub.pos = fDubPos.current; dub.color = fDubColor.current
+                try { $storage.set("giga.dub", dub) } catch (e) { }
+                if (langChanged || !dubReady) loadDubData(); else resetCoverBadges()
+            }) }),
+            tray.text("Dub data: " + dubStatus + " · MyDubList (CC BY 4.0)", { style: { fontSize: ".72rem", opacity: ".6" } }),
             tray.switch("Torrent filter chips", { fieldRef: fFilters }),
             tray.switch("Smoother cards & scrollbars", { fieldRef: fPolish }),
         ], { gap: 3 }))
@@ -451,9 +581,12 @@ function init() {
         // Cards and pages render in waves (lazy lists, page changes); check every 2 seconds
         let scanning = false
         ctx.setInterval(async () => {
-            if (scanning || !prefs.german) return
+            if (scanning) return
             scanning = true
-            try { await scanCards(); await scanPage() } catch (e) { }
+            try {
+                await scanCards(); await scanPage()
+                if (dub.enabled && dubReady) handleCovers(await ctx.dom.query("[data-media-entry-card-container]:not([data-giga-dub])"))
+            } catch (e) { }
             scanning = false
         }, 4000)
 
@@ -466,6 +599,9 @@ function init() {
             ensureStyle()
             ctx.screen.loadCurrent()
             ctx.dom.observe("[data-media-entry-card-container]:not([data-giga-de])", (cards) => handleCards(cards))
+            ctx.dom.observe("[data-media-entry-card-container]:not([data-giga-dub])", (cards) => handleCovers(cards))
+            ctx.dom.observe("[data-media-entry-card-hover-popup-banner-container]:not([data-giga-dub])", (p) => handlePopups(p))
+            loadDubData()
             ctx.dom.observe("[data-media-page-header-entry-details-cover-image-container]", () => scanPage())
             ctx.dom.observe(TORRENTS, (els) => { for (const t of els) ensureBar(t) })
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })

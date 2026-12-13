@@ -1,19 +1,27 @@
 {
     "id": "giga",
     "name": "GIGA",
-    "version": "1.3.3",
+    "version": "1.4.0",
     "type": "plugin",
     "language": "javascript",
     "lang": "multi",
     "author": "Meo",
-    "description": "Quality-of-life upgrades for Seanime: German dub badges on anime cards and pages, one-click torrent filter chips, a Surprise me button for your Planning list, and smoother browsing.",
+    "description": "Quality-of-life upgrades for Seanime: dub badges on covers for any language (MyDubList data), German dub icons and status pills, one-click torrent filter chips, a Surprise me button and smoother browsing.",
     "plugin": {
         "version": "1",
         "permissions": {
             "scopes": [
                 "storage",
                 "anilist"
-            ]
+            ],
+            "allow": {
+                "networkAccess": {
+                    "allowedDomains": [
+                        "raw.githubusercontent.com"
+                    ],
+                    "reasoning": "Downloads the MyDubList dub lists (dubbed anime per language) from GitHub."
+                }
+            }
         }
     },
     "payloadURI": "https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.js",
