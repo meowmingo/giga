@@ -1,0 +1,21 @@
+{
+    "id": "giga",
+    "name": "GIGA",
+    "version": "1.0.0",
+    "type": "plugin",
+    "language": "javascript",
+    "lang": "multi",
+    "author": "Meo",
+    "description": "Quality-of-life upgrades for Seanime: German dub badges on anime cards and pages, one-click torrent filter chips, a Surprise me button for your Planning list, and smoother browsing.",
+    "plugin": {
+        "version": "1",
+        "permissions": {
+            "scopes": [
+                "storage",
+                "anilist"
+            ]
+        }
+    },
+    "payloadURI": "https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.js",
+    "manifestURI": "https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json"
+}
