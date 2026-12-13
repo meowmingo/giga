@@ -303,7 +303,7 @@ function init() {
         })
         ctx.screen.onNavigate(() => {
             if (!currentPath.startsWith("/entry")) active.clear()
-            setTimeout(refreshAll, 300)
+            ctx.setTimeout(refreshAll, 300)
         })
     })
 }
