@@ -32,7 +32,6 @@ function init() {
             [data-giga-polish] ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 8px; }
             [data-giga-polish] ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.22); }
             [data-giga-polish] ::-webkit-scrollbar-track { background: transparent; }
-            .group\/media-entry-card:hover [data-giga-de-chip] { opacity:0; visibility:hidden; }
             .giga-de { position:absolute; right:.35rem; bottom:2.1rem; z-index:11; display:inline-flex; align-items:center; gap:.3rem;
                 background:#0b0b0b; color:#FFCE00; border:1px solid rgba(255,206,0,.45); border-radius:999px; padding:.18rem .45rem;
                 font-size:.7rem; font-weight:700; letter-spacing:.04em; line-height:1; box-shadow:0 2px 8px rgba(0,0,0,.5); pointer-events:none; }
@@ -87,84 +86,125 @@ function init() {
             return null
         }
 
-        // Round badge on the cover (top right, below an English-dub badge if there is one): German flag + microphone
-        const CARD_CHIP_CSS = "position:absolute;top:44px;right:4px;z-index:10;display:inline-flex;align-items:center;gap:.35rem;height:1.75rem;padding:0 .6rem;" +
-            "border-radius:999px;background:#0b0b0b;color:#FFCE00;border:1px solid rgba(255,206,0,.55);box-shadow:0 4px 10px rgba(0,0,0,.45);" +
-            "pointer-events:auto;transition:opacity .2s ease, transform .2s ease"
-        let cardsSeen = 0, cardsBadged = 0
+        // Flag + microphone icon in the year row under each card, next to the other dub/sub icons
+        const CARD_CHIP_CSS = "display:inline-flex;align-items:center;justify-content:center;gap:.25rem;flex:none;height:1.6rem;padding:0 .4rem;" +
+            "border-radius:.5rem;background:rgba(255,255,255,.04);border:1px solid rgba(255,206,0,.45);color:#FFCE00;line-height:1"
+        let cardsSeen = 0, cardsBadged = 0, cardsBusy = false, cardsAgain = false, lastRecheck = 0
+
+        async function addCardChip(card, info) {
+            const row = await card.queryOne("[data-media-entry-card-title-section-year-season]")
+            const target = row ? await row.getParent() : await card.queryOne("[data-media-entry-card-title-section]")
+            if (!target) return false
+            if (await target.queryOne("[data-giga-de-chip]")) return true
+            const chip = await ctx.dom.createElement("span")
+            chip.setAttribute("data-giga-de-chip", "true")
+            chip.setAttribute("title", info.tip)
+            chip.setCssText(CARD_CHIP_CSS)
+            chip.setInnerHTML(FLAG + MIC)
+            if (row) { target.setStyle("display", "flex"); target.setStyle("align-items", "center"); target.setStyle("gap", ".35rem"); target.setStyle("flex-wrap", "wrap") }
+            target.append(chip)
+            return true
+        }
 
         async function scanCards() {
             if (!prefs.german) return
+            if (cardsBusy) { cardsAgain = true; return }
+            cardsBusy = true
             try {
-                const cards = await ctx.dom.query(
-                    "[data-media-entry-card-container]:not([data-giga-de]), [data-media-entry-card-container][data-giga-de=\"dub\"]:not(:has([data-giga-de-chip]))")
+                // New cards only; cards already handled carry data-giga-de
+                const cards = await ctx.dom.query("[data-media-entry-card-container]:not([data-giga-de])")
                 for (const card of cards) {
                     cardsSeen++
                     const attrs = card.attributes || {}
                     const type = attrs["data-media-type"] || ""
-                    const id = attrs["data-media-id"] || (await card.getAttribute("data-media-id")) || ""
+                    const id = attrs["data-media-id"] || ""
                     if (!id || (type && type !== "anime")) { card.setAttribute("data-giga-de", "none"); continue }
                     const info = germanInfo(id)
                     if (!info || info.kind !== "dub") { card.setAttribute("data-giga-de", "none"); continue }
                     card.setAttribute("data-giga-de", "dub")
-                    const body = await card.queryOne("[data-media-entry-card-body]")
-                    if (!body) continue
-                    const chip = await ctx.dom.createElement("span")
-                    chip.setAttribute("data-giga-de-chip", "true")
-                    chip.setAttribute("title", info.tip)
-                    chip.setCssText(CARD_CHIP_CSS)
-                    chip.setInnerHTML(FLAG + MIC)
-                    body.setStyle("position", "relative")
-                    body.append(chip)
-                    cardsBadged++
+                    if (await addCardChip(card, info)) cardsBadged++
+                }
+                // Now and then, put back chips the page re-rendered away
+                if (Date.now() - lastRecheck > 30000) {
+                    lastRecheck = Date.now()
+                    for (const card of await ctx.dom.query("[data-media-entry-card-container][data-giga-de=\"dub\"]")) {
+                        if (!(await card.queryOne("[data-giga-de-chip]"))) {
+                            const info = germanInfo((card.attributes || {})["data-media-id"])
+                            if (info) await addCardChip(card, info)
+                        }
+                    }
                 }
             } catch (e) { console.error("GIGA cards: " + e) }
+            cardsBusy = false
+            if (cardsAgain) { cardsAgain = false; scanCards() }
         }
 
-        // "German Dub · complete · 12/12" pill under the cover on the anime page
+        // "German Dub · complete · 24/24 · ━━ · Hide" pill under the cover on the anime page
+        function hiddenPills() { try { return $storage.get("giga.hiddenPills") || {} } catch (e) { return {} } }
+        let pageBusy = false
         async function scanPage() {
+            if (pageBusy) return
+            pageBusy = true
             try {
                 const page = await ctx.dom.queryOne("[data-anime-entry-page]")
-                const old = await ctx.dom.query("[data-giga-de-pill]")
-                if (!page || !prefs.german) { for (const o of old) o.remove(); return }
+                const pills = await ctx.dom.query("[data-giga-de-pill]")
+                if (!page || !prefs.german) { for (const o of pills) o.remove(); pageBusy = false; return }
                 let id = ""
-                try { id = String(JSON.parse(page.attributes["data-media"] || (await page.getAttribute("data-media")) || "{}").id || "") } catch (e) { }
+                try { id = String(JSON.parse(page.attributes["data-media"] || "{}").id || "") } catch (e) { }
                 if (!id) id = currentId
-                for (const o of old) if (o.attributes["data-giga-de-pill"] !== id) o.remove()
-                if (old.some(o => o.attributes["data-giga-de-pill"] === id)) return
+                let keep = false
+                for (const o of pills) {
+                    if (!keep && o.attributes["data-giga-de-pill"] === id) keep = true
+                    else o.remove()
+                }
                 const info = germanInfo(id)
-                if (!info) return
+                if (keep || !info || hiddenPills()[id]) { pageBusy = false; return }
                 const cover = await ctx.dom.queryOne("[data-media-page-header-entry-details-cover-image-container]")
-                if (!cover) return
+                if (!cover) { pageBusy = false; return }
+
                 const isDub = info.kind === "dub"
                 const label = isDub ? "German Dub" : "German Sub"
-                const state = isDub
-                    ? (info.source === "aniSearch" ? "available" : info.complete ? "complete" : "partial")
-                    : "subtitles only"
+                const state = isDub ? (info.source === "aniSearch" ? "available" : info.complete ? "complete" : "partial") : "subs only"
                 const count = isDub ? (info.total ? `${info.dub}/${info.total}` : "") : `${info.sub}/${info.total}`
                 const pct = isDub ? (info.total ? Math.round(100 * info.dub / info.total) : 100) : Math.round(100 * info.sub / Math.max(1, info.total))
-                const bar = isDub ? "linear-gradient(90deg,#1f1f1f 0%,#DD0000 50%,#FFCE00 100%)" : "linear-gradient(90deg,#3f3f46,#a1a1aa)"
+                const bar = isDub ? "linear-gradient(90deg,#3f3f46 0%,#DD0000 55%,#FFCE00 100%)" : "linear-gradient(90deg,#52525b,#a1a1aa)"
+
                 const pill = await ctx.dom.createElement("div")
                 pill.setAttribute("data-giga-de-pill", id)
-                pill.setAttribute("title", info.tip + (info.source ? "" : ""))
-                pill.setCssText("display:flex;align-items:center;gap:.6rem;margin-top:.75rem;padding:.35rem .9rem .35rem .35rem;border-radius:999px;" +
-                    "background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);width:fit-content;max-width:100%;font-size:.9rem;line-height:1")
+                pill.setAttribute("title", info.tip)
+                pill.setCssText("position:absolute;left:0;right:0;top:calc(100% + .75rem);z-index:5;display:flex;align-items:center;gap:.65rem;" +
+                    "padding:.4rem .9rem .4rem .4rem;border-radius:999px;background:rgba(20,20,24,.85);border:1px solid rgba(255,255,255,.08);" +
+                    "backdrop-filter:blur(6px);font-size:.95rem;line-height:1;white-space:nowrap")
                 pill.setInnerHTML(
-                    '<span style="display:inline-flex;align-items:center;justify-content:center;width:2rem;height:2rem;border-radius:999px;background:rgba(255,206,0,.12);color:#FFCE00;flex:none">' + MIC + '</span>' +
-                    FLAG +
+                    '<span style="display:inline-flex;align-items:center;justify-content:center;width:2.1rem;height:2.1rem;border-radius:999px;background:rgba(255,206,0,.12);color:#FFCE00;flex:none">' + MIC + '</span>' +
                     '<span style="font-weight:700;color:#fff">' + label + '</span>' +
                     '<span style="color:rgba(255,255,255,.55)">' + state + '</span>' +
-                    (count ? '<span style="width:1px;height:1rem;background:rgba(255,255,255,.15)"></span><span style="color:rgba(255,255,255,.75)">' + count + '</span>' : '') +
-                    '<span style="display:inline-block;width:4.5rem;height:.3rem;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden">' +
-                    '<span style="display:block;height:100%;width:' + pct + '%;background:' + bar + '"></span></span>' +
-                    '<span style="color:rgba(255,255,255,.4);font-size:.75rem">' + (info.source || "") + '</span>')
-                cover.after(pill)
+                    (count ? '<span style="width:1px;height:1.1rem;background:rgba(255,255,255,.15);flex:none"></span><span style="color:rgba(255,255,255,.8)">' + count + '</span>' : '') +
+                    '<span style="flex:1;min-width:2rem;height:.3rem;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden">' +
+                    '<span style="display:block;height:100%;width:' + pct + '%;background:' + bar + '"></span></span>')
+                const hide = await ctx.dom.createElement("span")
+                hide.setAttribute("style", "cursor:pointer;color:rgba(255,255,255,.55);font-size:.85rem;flex:none")
+                hide.setInnerHTML("Hide")
+                hide.addEventListener("click", () => {
+                    try { const h = hiddenPills(); h[id] = true; $storage.set("giga.hiddenPills", h) } catch (e) { }
+                    pill.remove()
+                })
+                pill.append(hide)
+
+                // Let the pill hang below the cover, keeping the cover's rounded corners
+                const inner = (await cover.getChildren())[0]
+                if (inner) { inner.setStyle("overflow", "hidden"); inner.setStyle("border-radius", "inherit") }
+                cover.setStyle("overflow", "visible")
+                cover.setStyle("margin-bottom", "3.5rem")
+                cover.append(pill)
             } catch (e) { console.error("GIGA page: " + e) }
+            pageBusy = false
         }
 
         async function clearGerman() {
             try {
                 for (const c of await ctx.dom.query("[data-giga-de-chip], [data-giga-de-pill]")) c.remove()
+                for (const c of await ctx.dom.query("[data-media-page-header-entry-details-cover-image-container]")) { c.removeStyle("overflow"); c.removeStyle("margin-bottom") }
                 for (const c of await ctx.dom.query("[data-giga-de]")) c.removeAttribute("data-giga-de")
             } catch (e) { }
         }
@@ -368,7 +408,7 @@ function init() {
             scanning = true
             try { await scanCards(); await scanPage() } catch (e) { }
             scanning = false
-        }, 2000)
+        }, 4000)
 
         ctx.setInterval(() => {
             if (cardsSeen) console.log("GIGA: cards seen " + cardsSeen + ", German badges added " + cardsBadged)
@@ -378,7 +418,7 @@ function init() {
         ctx.dom.onReady(() => {
             ensureStyle()
             ctx.screen.loadCurrent()
-            ctx.dom.observe("[data-media-entry-card-container]", () => scanCards())
+            ctx.dom.observe("[data-media-entry-card-container]:not([data-giga-de])", () => scanCards())
             ctx.dom.observe("[data-media-page-header-entry-details-cover-image-container]", () => scanPage())
             ctx.dom.observe(TORRENTS, (els) => { for (const t of els) ensureBar(t) })
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })
