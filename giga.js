@@ -109,11 +109,13 @@ function init() {
         }
 
         // Cards handed over by the observer already carry their attributes: decide right away
+        const handledCards = new Set()
         function handleCards(cards) {
             if (!prefs.german) return
             for (const card of cards) {
                 const attrs = card.attributes || {}
-                if (attrs["data-giga-de"]) continue
+                if (attrs["data-giga-de"] || handledCards.has(card.id)) continue
+                handledCards.add(card.id)
                 const type = attrs["data-media-type"] || ""
                 const id = attrs["data-media-id"] || ""
                 cardsSeen++
@@ -132,6 +134,8 @@ function init() {
                 // New cards only; cards already handled carry data-giga-de
                 const cards = await ctx.dom.query("[data-media-entry-card-container]:not([data-giga-de])")
                 for (const card of cards) {
+                    if (handledCards.has(card.id)) continue
+                    handledCards.add(card.id)
                     cardsSeen++
                     const attrs = card.attributes || {}
                     const type = attrs["data-media-type"] || ""
@@ -159,7 +163,7 @@ function init() {
 
         // "German Dub · complete · 24/24 · ━━ · Hide" pill under the cover on the anime page
         function hiddenPills() { try { return $storage.get("giga.hiddenPills") || {} } catch (e) { return {} } }
-        let pageBusy = false
+        let pageBusy = false, pillId = "", pillAt = 0
         async function scanPage() {
             if (pageBusy) return
             pageBusy = true
@@ -175,8 +179,11 @@ function init() {
                     if (!keep && o.attributes["data-giga-de-pill"] === id) keep = true
                     else o.remove()
                 }
+                // Just inserted for this anime: the page may not show it yet, don't add another
+                if (!keep && pillId === id && Date.now() - pillAt < 6000) keep = true
                 const info = germanInfo(id)
                 if (keep || !info || hiddenPills()[id]) { pageBusy = false; return }
+                pillId = id; pillAt = Date.now()
                 const cover = await ctx.dom.queryOne("[data-media-page-header-entry-details-cover-image-container]")
                 if (!cover) { pageBusy = false; return }
 
@@ -206,6 +213,7 @@ function init() {
                 hide.addEventListener("click", () => {
                     try { const h = hiddenPills(); h[id] = true; $storage.set("giga.hiddenPills", h) } catch (e) { }
                     pill.remove()
+                    pillId = id; pillAt = Date.now() + 1e12
                 })
                 pill.append(hide)
 
