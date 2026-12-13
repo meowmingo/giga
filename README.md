@@ -2,7 +2,7 @@
 
 Seanime plugin with quality-of-life upgrades for the whole interface. Everything can be switched on and off from the **G** icon in Seanime's top bar.
 
-- **German dub badges**: a small flag + microphone chip under anime cards that have a German dub, and a pill under the cover on the anime page: "German Dub · complete · 12/12" (or partial / available / subtitles only) with a black-red-gold progress bar. Data from AniWorld and aniSearch; hover to see the source.
+- **German dub badges**: a round German flag + microphone badge on the cover of anime that have a German dub (top right, below the English-dub badge), and a pill under the cover on the anime page: "German Dub · complete · 12/12" (or partial / available / subtitles only) with a black-red-gold progress bar. Data from AniWorld and aniSearch; hover to see the source.
 - **Torrent filter chips**: one-click chips above torrent results (Blu-ray, Remux, WEB, English Dub, German, Cached, 1080p, 4K) that filter the list instantly, with counts. Chips of the same kind are alternatives (Blu-ray or WEB), different kinds must all match.
 - **Surprise me**: opens a random anime from your Planning list (or from any list).
 - **Smoother browsing**: cards lift slightly on hover, slimmer scrollbars.
