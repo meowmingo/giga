@@ -442,7 +442,7 @@ render();})();</script></body></html>`
         ]
         const active = new Set()
         const hidden = new Map()
-        let chipEls = {}, clearEl = null, barBuilding = false
+        let chipEls = {}, clearEl = null, barBuilding = false, barSince = 0
 
         async function itemInfo(item) {
             const name = (item.attributes && item.attributes["data-torrent-name"]) || ""
@@ -500,10 +500,11 @@ render();})();</script></body></html>`
         }
 
         async function ensureBar(container) {
-            if (!prefs.filters || barBuilding) return
+            if (!prefs.filters || (barBuilding && Date.now() - barSince < 4000)) return
             try {
                 if (await container.queryOne("[data-giga-chips]")) return
                 barBuilding = true
+                barSince = Date.now()
                 const bar = await ctx.dom.createElement("div")
                 bar.setAttribute("data-giga-chips", "true")
                 bar.setAttribute("class", "giga-chips")
