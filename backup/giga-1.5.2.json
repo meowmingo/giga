@@ -1,0 +1,29 @@
+{
+    "id": "giga",
+    "name": "GIGA",
+    "version": "1.5.2",
+    "type": "plugin",
+    "language": "javascript",
+    "lang": "multi",
+    "author": "Meo",
+    "description": "GIGA 1.5.2 backup (before the 1.6 features). Quality-of-life upgrades for Seanime: dub badges on covers for any language (MyDubList data), German dub icons and status pills, one-click torrent filter chips, a Surprise me button and smoother browsing.",
+    "plugin": {
+        "version": "1",
+        "permissions": {
+            "scopes": [
+                "storage",
+                "anilist"
+            ],
+            "allow": {
+                "networkAccess": {
+                    "allowedDomains": [
+                        "raw.githubusercontent.com"
+                    ],
+                    "reasoning": "Downloads the MyDubList dub lists (dubbed anime per language) from GitHub."
+                }
+            }
+        }
+    },
+    "payloadURI": "https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.js",
+    "manifestURI": "https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.json"
+}
