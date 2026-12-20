@@ -753,7 +753,8 @@ render();})();</script></body></html>`
         }
 
         // ---------------------------------------------------------------- Ready in German (tray list)
-        let trayView = "main"
+        let trayView = "main", readyPage = 0
+        const READY_PAGE = 25
         function readyInGerman() {
             const out = []
             for (const id in listStatus) {
@@ -954,17 +955,28 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         const heading = (t) => tray.text(t, { style: { fontWeight: "700", fontSize: ".8rem", marginTop: ".4rem", opacity: ".85" } })
         function readyView() {
             const list = readyInGerman()
+            const pages = Math.max(1, Math.ceil(list.length / READY_PAGE))
+            if (readyPage >= pages) readyPage = pages - 1
+            const start = readyPage * READY_PAGE
+            const pager = pages > 1 ? tray.flex([
+                tray.button("‹ Prev", { intent: "gray-subtle", size: "sm", disabled: readyPage === 0,
+                    onClick: ctx.eventHandler("giga-ready-prev", () => { if (readyPage > 0) { readyPage--; tray.update() } }) }),
+                tray.text(`Page ${readyPage + 1} of ${pages}`, { style: { fontSize: ".75rem", opacity: ".7" } }),
+                tray.button("Next ›", { intent: "gray-subtle", size: "sm", disabled: readyPage >= pages - 1,
+                    onClick: ctx.eventHandler("giga-ready-next", () => { if (readyPage < pages - 1) { readyPage++; tray.update() } }) }),
+            ], { gap: 2, style: { alignItems: "center", justifyContent: "space-between" } }) : tray.text("", small)
             return tray.stack([
                 tray.flex([
                     tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-1", () => { trayView = "main"; tray.update() }) }),
                     tray.text("🇩🇪 Ready in German", { style: { fontWeight: "700" } }),
                 ], { gap: 2 }),
                 tray.text(listLoaded ? `${list.length} show${list.length === 1 ? "" : "s"} from Planning and Paused with a complete German dub` : "Loading your lists…", small),
-                ...list.slice(0, 40).map((it) => tray.button(it.title + " · " + it.eps + " ep" + (it.st === "PAUSED" ? " · paused" : ""), {
+                pager,
+                ...list.slice(start, start + READY_PAGE).map((it) => tray.button(it.title + " · " + it.eps + " ep" + (it.st === "PAUSED" ? " · paused" : ""), {
                     intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", width: "100%" },
                     onClick: ctx.eventHandler("giga-ready-" + it.id, () => openAnime(it.id)),
                 })),
-                list.length > 40 ? tray.text(`+ ${list.length - 40} more`, small) : tray.text("", small),
+                pager,
             ], { gap: 2 })
         }
         function newDubsView() {
@@ -986,7 +998,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         tray.render(() => trayView === "ready" ? readyView() : trayView === "new" ? newDubsView() : tray.stack([
             tray.text("GIGA", { style: { fontWeight: "700", fontSize: "1rem" } }),
             tray.flex([
-                prefs.ready ? tray.button("🇩🇪 Ready in German", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ready", () => { trayView = "ready"; tray.update() }) }) : tray.text(""),
+                prefs.ready ? tray.button("🇩🇪 Ready in German", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ready", () => { trayView = "ready"; readyPage = 0; tray.update() }) }) : tray.text(""),
                 prefs.alerts ? tray.button("🔔 New" + (newDubs.length ? " (" + newDubs.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-new", () => { trayView = "new"; tray.update() }) }) : tray.text(""),
             ], { gap: 2 }),
             tray.flex([
