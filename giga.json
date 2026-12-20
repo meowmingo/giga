@@ -1,7 +1,7 @@
 {
     "id": "giga",
     "name": "GIGA",
-    "version": "1.11.0",
+    "version": "1.11.1",
     "type": "plugin",
     "language": "javascript",
     "lang": "multi",

@@ -24,6 +24,7 @@ function init() {
         function safeGet(key) { try { return $storage.get(key) } catch (e) { return undefined } }
         function savePrefs() { try { $storage.set("giga.prefs", prefs) } catch (e) { } }
 
+        const FLAG_EN = '<svg width="15" height="10" viewBox="0 0 60 40" aria-hidden="true" style="display:block;border-radius:2px;flex:none"><rect width="60" height="40" fill="#012169"/><path d="M0,0 60,40M60,0 0,40" stroke="#fff" stroke-width="8"/><path d="M0,0 60,40M60,0 0,40" stroke="#C8102E" stroke-width="3"/><path d="M30,0v40M0,20h60" stroke="#fff" stroke-width="12"/><path d="M30,0v40M0,20h60" stroke="#C8102E" stroke-width="7"/></svg>'
         const FLAG = '<svg width="14" height="10" viewBox="0 0 5 3" aria-hidden="true" style="display:block;border-radius:2px;flex:none"><rect width="5" height="1" y="0" fill="#000"/><rect width="5" height="1" y="1" fill="#DD0000"/><rect width="5" height="1" y="2" fill="#FFCE00"/></svg>'
 
         // ---------------------------------------------------------------- global style
@@ -73,7 +74,7 @@ function init() {
             .giga-plan-card i { font-style:normal; font-size:.7rem; color:rgba(255,255,255,.5); }
             .giga-plan-de { display:inline-flex; align-items:center; gap:.3rem; width:fit-content; font-size:.68rem; font-weight:650; color:#FFCE00;
                 background:#0b0b0b; border:1px solid rgba(255,206,0,.45); border-radius:999px; padding:.15rem .45rem; line-height:1; }
-            .giga-plan-de.en { color:#fff; background:#be123c; border-color:transparent; }
+            .giga-plan-de.en { color:#111; background:#fff; border-color:#fff; }
             .giga-plan-de.none { color:rgba(255,255,255,.4); background:transparent; border-color:rgba(255,255,255,.1); font-weight:500; }
             .giga-plan-pager { display:flex; align-items:center; gap:.5rem; }
             .giga-ck-bar { height:4px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden; }
@@ -789,9 +790,14 @@ render();})();</script></body></html>`
 
         // ---------------------------------------------------------------- fresh German data from the GIGA repo
         let germanUpdated = "2026-12-13"
+        // A "full" data file replaces the built-in table: shows it no longer lists were wrong matches
+        function applyGerman(d) {
+            if (d.full) for (const k in GERMAN) if (!(k in d.ids)) delete GERMAN[k]
+            Object.assign(GERMAN, d.ids)
+        }
         try {
             const cached = $storage.get("giga.germanData")
-            if (cached && cached.ids && cached.updated > germanUpdated) { Object.assign(GERMAN, cached.ids); germanUpdated = cached.updated }
+            if (cached && cached.ids && cached.updated > germanUpdated) { applyGerman(cached); germanUpdated = cached.updated }
         } catch (e) { }
         let germanFetched = false
         async function loadGermanData() {
@@ -800,7 +806,7 @@ render();})();</script></body></html>`
                 if (res.status !== 200) throw new Error("HTTP " + res.status)
                 const d = await res.json()
                 if (d && d.ids && d.updated >= germanUpdated) {
-                    Object.assign(GERMAN, d.ids)
+                    applyGerman(d)
                     germanUpdated = d.updated
                     try { $storage.set("giga.germanData", d) } catch (e) { }
                 }
@@ -1258,7 +1264,11 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             { key: "all", label: "All" },
         ]
         let checkDe = false, checkEn = false   // dub filters, shared by the G menu and My Lists
-        function seasonLabel(x) { return x.seasons > 1 ? x.seasons + " seasons · on S" + x.seasonNo : x.long ? "One season · 50+ eps" : "One season" }
+        function yearOf(m) { return (m && ((m.startDate && m.startDate.year) || m.seasonYear)) || "" }
+        function seasonLabel(x) {
+            const y = yearOf(x.m)
+            return (x.seasons > 1 ? x.seasons + " seasons · on S" + x.seasonNo : x.long ? "One season · 50+ eps" : "One season") + (y ? " · " + y : "")
+        }
         function dubOk(x) { return (!checkDe || isGermanDub(x.id)) && (!checkEn || hasEnglishDub(x.id)) }
         function isGermanDub(id) { const d = germanInfo(id); return !!(d && d.kind === "dub") }
         function dubBadges(id) {
@@ -1266,7 +1276,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const de = d && d.kind === "dub"
                 ? '<span class="giga-plan-de" title="' + esc(d.tip) + '">' + FLAG + "<span>" + (d.source === "aniSearch" ? "German dub" : d.complete ? "German dub · complete" : "German dub · " + d.dub + "/" + d.total) + "</span></span>"
                 : '<span class="giga-plan-de none">No German dub</span>'
-            const en = hasEnglishDub(id) ? '<span class="giga-plan-de en">English dub</span>'
+            const en = hasEnglishDub(id) ? '<span class="giga-plan-de en">' + FLAG_EN + "<span>English dub</span></span>"
                 : englishKnown() ? '<span class="giga-plan-de none">No English dub</span>' : ""
             return '<span style="display:flex;flex-wrap:wrap;gap:.25rem">' + de + en + "</span>"
         }
@@ -1332,7 +1342,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const seasonPart = seasonLabel(x) + " · "
             const ep = "Ep " + x.prog + (x.seasonTotal ? "/" + x.seasonTotal : x.avail ? "/" + x.avail : "")
             const left = x.left > 0 && x.group !== "caught" ? " · " + x.left + " left" : x.group === "caught" ? " · caught up" : ""
-            const dubs = (isGermanDub(x.id) ? " · 🇩🇪 DE" : "") + (hasEnglishDub(x.id) ? " · EN dub" : "")
+            const dubs = (isGermanDub(x.id) ? " · 🇩🇪 DE dub" : "") + (hasEnglishDub(x.id) ? " · 🇬🇧 EN dub" : "")
             return seasonPart + ep + left + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of show" : "") + dubs
         }
 
@@ -1389,7 +1399,12 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                     deChip.setInnerHTML(FLAG + "<span>German dub</span>")
                     deChip.addEventListener("click", () => { checkDe = !checkDe; renderCheckPanel() })
                     head.append(deChip)
-                    await chip("English dub", checkEn, () => { checkEn = !checkEn; renderCheckPanel() }, "#be123c")
+                    const enChip = await ctx.dom.createElement("span")
+                    enChip.setAttribute("class", "giga-chip" + (checkEn ? " on" : ""))
+                    if (checkEn) enChip.setCssText("background:#fff;color:#111;border-color:#fff")
+                    enChip.setInnerHTML(FLAG_EN + "<span>English dub</span>")
+                    enChip.addEventListener("click", () => { checkEn = !checkEn; renderCheckPanel() })
+                    head.append(enChip)
 
                     const list = checkList(checkGroup, checkLen)
                     const total = Object.keys(listStatus).filter(id => ["CURRENT", "REPEATING", "PAUSED"].indexOf(listStatus[id]) !== -1).length
@@ -1554,7 +1569,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                     btn("One season", trayCheckLen === "short", () => { trayCheckLen = "short" }, "giga-ck-short"),
                     btn("Several seasons", trayCheckLen === "long", () => { trayCheckLen = "long" }, "giga-ck-long"),
                     btn("🇩🇪 German dub", checkDe, () => { checkDe = !checkDe }, "giga-ck-de"),
-                    btn("English dub", checkEn, () => { checkEn = !checkEn }, "giga-ck-en"),
+                    btn("🇬🇧 English dub", checkEn, () => { checkEn = !checkEn }, "giga-ck-en"),
                 ], { gap: 1, style: { flexWrap: "wrap" } }),
                 tray.text(!listLoaded ? "Loading your lists…" : done < total ? `Checking seasons… ${done} of ${total}` : "Several seasons (or 50+ episodes) count over the whole show, so the end of season 1 of 4 isn't \"almost done\".", small),
                 pager,
