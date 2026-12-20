@@ -19,7 +19,7 @@ function init() {
         const ANISEARCH_DUB = new Set([1,5,6,7,15,19,20,21,24,26,27,30,31,32,33,43,44,46,47,48,49,50,51,52,54,59,60,63,64,66,67,68,71,72,90,93,97,98,109,117,121,134,142,145,147,149,150,152,154,155,156,157,161,163,164,165,166,167,174,177,182,189,190,191,192,198,199,202,203,205,206,207,208,210,211,213,214,222,223,225,226,227,235,236,237,239,240,243,249,256,257,267,268,269,270,272,274,283,287,288,297,298,302,303,304,306,307,310,317,320,321,322,323,329,336,338,339,342,345,350,351,355,365,366,368,371,372,377,380,381,382,385,387,389,393,401,405,412,415,416,417,418,420,430,431,433,437,438,441,442,448,449,450,451,452,457,459,460,461,462,463,464,465,467,468,481,484,486,492,493,499,502,507,512,513,514,517,522,523,527,528,530,531,532,534,535,536,537,539,540,543,544,548,551,552,565,570,571,572,578,585,588,594,595,596,597,599,603,617,618,620,629,647,659,669,673,678,732,734,736,740,741,743,746,747,753,755,759,770,777,779,780,781,790,792,793,801,807,808,811,812,813,824,828,830,849,853,856,857,859,861,866,867,868,869,870,874,875,877,883,885,887,888,889,891,892,894,895,896,897,898,899,900,901,902,903,904,905,906,907,916,917,934,935,936,937,942,953,958,963,969,972,985,986,987,996,997,1003,1006,1016,1029,1030,1031,1033,1034,1048,1049,1050,1051,1078,1079,1080,1081,1084,1095,1096,1101,1107,1108,1117,1118,1119,1120,1121,1122,1132,1138,1140,1143,1146,1148,1157,1164,1167,1170,1171,1172,1175,1182,1191,1194,1195,1208,1209,1210,1212,1217,1224,1232,1239,1240,1245,1247,1248,1251,1252,1256,1261,1269,1279,1285,1286,1292,1303,1313,1327,1331,1333,1335,1339,1344,1350,1352,1357,1358,1359,1361,1362,1363,1364,1365,1366,1367,1371,1374,1383,1384,1386,1388,1390,1401,1403,1412,1417,1419,1430,1434,1436,1438,1441,1444,1448,1456,1462,1469,1470,1471,1474,1475,1476,1477,1478,1479,1487,1498,1499,1505,1506,1510,1512,1519,1520,1521,1526,1527,1530,1531,1533,1535,1538,1546,1548,1550,1559,1564,1565,1566,1572,1575,1582,1614,1619,1638,1645,1663,1665,1668,1669,1675,1681,1685,1686,1689,1696,1699,1702,1709,1723,1726,1731,1732,1735,1760,1761,1763,1767,1770,1773,1774,1777,1784,1788,1793,1794,1795,1796,1797,1798,1815,1816,1817,1818,1821,1822,1827,1829,1834,1840,1853,1862,1887,1889,1894,1896,1904,1906,1943,1951,1956,1957,1972,2000,2001,2021,2025,2030,2033,2041,2055,2107,2116,2127,2134,2136,2142,2144,2145,2148,2151,2154,2156,2163,2167,2171,2174,2178,2185,2189,2191,2201,2221,2224,2225,2226,2231,2236,2240,2262,2264,2265,2273,2275,2276,2279,2281,2282,2286,2298,2311,2313,2324,2325,2331,2332,2333,2334,2343,2352,2353,2357,2359,2360,2361,2368,2371,2373,2385,2386,2395,2397,2404,2418,2420,2427,2430,2432,2433,2434,2436,2438,2448,2449,2460,2472,2476,2480,2486,2487,2490,2530,2533,2539,2542,2543,2544,2545,2546,2547,2548,2549,2551,2553,2554,2556,2557,2558,2559,2561,2565,2566,2567,2568,2569,2570,2571,2572,2573,2574,2575,2576,2577,2578,2579,2581,2588,2589,2593,2594,2611,2612,2618,2623,2685,2746,2755,2759,2783,2787,2788,2793,2813,2814,2815,2822,2823,2824,2826,2827,2831,2836,2841,2842,2847,2848,2858,2864,2868,2869,2870,2872,2873,2882,2884,2889,2890,2892,2904,2905,2912,2913,2917,2933,2936,2941,2952,2956,2959,2961,2962,2966,2969,2979,2993,3010,3012,3024,3027,3043,3048,3053,3054,3056,3062,3063,3070,3078,3086,3088,3089,3092,3093,3108,3110,3112,3132,3138,3140,3162,3186,3194,3199,3201,3220,3231,3254,3286,3302,3307,3312,3313,3315,3317,3323,3324,3328,3342,3354,3367,3385,3396,3402,3403,3428,3434,3442,3446,3454,3455,3457,3478,3485,3488,3508,3526,3527,3529,3532,3536,3537,3541,3542,3543,3556,3562,3563,3564,3576,3581,3584,3586,3588,3624,3648,3652,3667,3680,3710,3711,3712,3720,3723,3751,3752,3755,3757,3760,3761,3782,3783,3784,3785,3786,3791,3809,3810,3812,3826,3828,3836,3842,3843,3847,3848,3895,3896,3908,3918,3919,3922,3927,3940,3941,3942,3944,3953,3970,3995,4000,4026,4059,4060,4061,4063,4083,4084,4087,4094,4106,4138,4155,4164,4178,4181,4182,4196,4199,4214,4224,4246,4260,4280,4282,4312,4358,4437,4447,4468,4472,4481,4492,4498,4513,4514,4515,4581,4584,4599,4607,4614,4615,4616,4644,4653,4654,4672,4675,4699,4700,4718,4729,4731,4752,4763,4765,4775,4800,4814,4817,4822,4824,4835,4898,4901,4948,4962,4970,4991,5006,5025,5027,5034,5042,5081,5084,5090,5098,5108,5114,5136,5167,5178,5194,5204,5205,5211,5256,5277,5285,5291,5306,5321,5333,5337,5341,5355,5356,5383,5423,5455,5460,5496,5530,5542,5565,5611,5630,5649,5680,5681,5686,5687,5764,5890,5924,5958,5962,5998,6007,6033,6046,6072,6114,6115,6120,6127,6172,6178,6205,6211,6213,6286,6325,6344,6351,6372,6381,6392,6421,6467,6531,6547,6558,6572,6581,6593,6609,6610,6634,6637,6671,6675,6685,6690,6695,6702,6707,6746,6747,6793,6811,6855,6862,6867,6875,6877,6880,6899,6918,6919,6920,6922,6927,6951,6954,7004,7054,7088,7162,7178,7252,7264,7265,7279,7311,7314,7334,7336,7472,7580,7593,7625,7674,7695,7711,7729,7779,7791,7817,7858,7897,8039,8074,8115,8142,8240,8245,8246,8247,8277,8293,8310,8373,8407,8410,8425,8438,8460,8487,8494,8507,8584,8624,8764,8841,8861,8937,8963,8964,8993,8995,9041,9107,9135,9181,9253,9289,9332,9355,9362,9365,9366,9367,9479,9488,9513,9515,9544,9548,9549,9575,9617,9734,9737,9744,9756,9760,9917,9919,9926,9936,9941,9963,9989,10015,10029,10067,10076,10087,10162,10259,10330,10370,10389,10417,10418,10483,10490,10589,10620,10659,10681,10686,10702,10719,10721,10740,10763,10790,10793,10794,10863,11005,11061,11077,11111,11113,11123,11177,11255,11266,11285,11307,11319,11359,11433,11441,11499,11553,11577,11617,11633,11697,11701,11705,11737,11741,11743,11755,11757,11759,11763,11771,11887,11969,11981,12029,12049,12117,12189,12191,12355,12413,12445,12449,12467,12477,12549,12671,12715,12859,12917,12967,12979,13161,13201,13203,13215,13231,13239,13271,13331,13333,13357,13365,13391,13469,13601,13663,13667,13759,14027,14075,14093,14123,14131,14175,14189,14345,14355,14467,14513,14629,14657,14669,14713,14719,14735,14741,14751,14813,14829,14837,14967,15037,15039,15119,15225,15227,15323,15335,15377,15411,15451,15489,15565,15583,15809,15811,15813,15847,16001,16049,16067,16201,16239,16397,16417,16498,16512,16560,16570,16592,16662,16664,16678,16680,16694,16762,16782,16870,16894,16904,16916,16934,17115,17157,17265,17269,17641,17657,17821,17831,17873,17895,17909,17919,18001,18115,18151,18153,18247,18273,18277,18325,18397,18411,18429,18441,18507,18617,18619,18671,18679,18851,18893,18897,19099,19103,19109,19115,19123,19163,19255,19291,19365,19429,19603,19815,19951,19957,19959,20021,20057,20159,20442,20447,20455,20457,20458,20461,20462,20464,20467,20474,20485,20496,20506,20513,20514,20515,20519,20520,20521,20527,20534,20540,20546,20552,20553,20555,20572,20574,20588,20590,20594,20602,20603,20605,20606,20613,20614,20615,20617,20623,20626,20628,20629,20631,20632,20635,20638,20643,20644,20646,20650,20657,20661,20665,20666,20668,20670,20671,20677,20678,20683,20690,20695,20698,20701,20704,20705,20709,20711,20712,20714,20719,20724,20725,20727,20730,20741,20745,20750,20754,20755,20767,20769,20770,20771,20773,20774,20775,20778,20779,20786,20789,20790,20792,20796,20799,20806,20807,20811,20812,20815,20829,20832,20835,20839,20840,20845,20849,20850,20853,20862,20866,20872,20875,20876,20878,20881,20884,20889,20908,20910,20912,20913,20919,20920,20923,20926,20931,20932,20935,20938,20944,20954,20955,20956,20958,20960,20964,20965,20966,20968,20978,20981,20992,20993,20994,20995,20997,21003,21007,21049,21055,21057,21058,21064,21066,21073,21077,21078,21087,21091,21092,21093,21096,21098,21105,21109,21110,21116,21123,21127,21128,21131,21132,21140,21143,21155,21158,21169,21170,21175,21180,21188,21190,21191,21192,21196,21201,21202,21220,21221,21230,21234,21235,21236,21247,21249,21256,21258,21264,21265,21266,21269,21270,21271,21275,21279,21290,21291,21311,21318,21319,21325,21326,21335,21338,21339,21340,21341,21348,21355,21356,21361,21364,21365,21376,21377,21378,21379,21380,21385,21387,21390,21394,21403,21410,21414,21416,21421,21425,21428,21450,21459,21462,21464,21466,21470,21485,21489,21493,21496,21498,21507,21509,21516,21518,21519,21521,21523,21540,21574,21584,21613,21639,21646,21647,21651,21660,21665,21676,21679,21683,21684,21685,21686,21688,21698,21699,21700,21701,21709,21711,21714,21717,21729,21730,21741,21742,21756,21771,21773,21776,21783,21788,21790,21791,21799,21815,21823,21825,21827,21830,21831,21838,21851,21855,21856,21857,21858,21860,21861,21869,21874,21875,21878,21894,87456,87488,87539,97592,97619,97621,97625,97634,97635,97645,97663,97668,97672,97673,97682,97757,97766,97767,97768,97773,97815,97832,97833,97863,97881,97886,97888,97907,97908,97911,97917,97918,97922,97938,97940,97981,97985,97986,97996,98005,98035,98073,98080,98202,98222,98249,98289,98298,98314,98320,98384,98436,98437,98443,98448,98449,98460,98480,98491,98497,98505,98527,98580,98603,98604,98635,98659,98707,98762,98776,98778,98814,98820,98856,98866,98873,98878,99088,99131,99147,99230,99255,99263,99302,99348,99394,99420,99423,99425,99426,99457,99468,99531,99539,99540,99586,99629,99634,99672,99693,99698,99699,99725,99726,99734,99750,99796,99817,99900,99916,99940,100004,100010,100049,100077,100112,100166,100178,100179,100182,100183,100240,100248,100251,100268,100269,100288,100298,100332,100341,100353,100356,100388,100401,100436,100451,100465,100469,100483,100523,100643,100653,100663,100665,100668,100673,100675,100684,100722,100723,100744,100745,100749,100773,100780,100785,100876,100878,100891,100977,100979,101004,101016,101102,101115,101117,101165,101166,101167,101213,101231,101249,101280,101281,101283,101291,101302,101316,101317,101337,101338,101347,101348,101349,101350,101361,101432,101470,101471,101474,101478,101500,101525,101571,101573,101597,101610,101705,101759,101874,101913,101918,101921,101922,102058,102060,102062,102159,102234,102351,102365,102397,102460,102473,102498,102501,102657,102658,102832,102835,102883,102891,102926,102939,102976,102977,103047,103049,103119,103139,103221,103222,103223,103275,103303,103354,103572,103588,103631,103632,103638,103871,103887,103900,104051,104157,104162,104174,104217,104243,104252,104253,104276,104307,104325,104454,104562,104578,104647,104679,104721,104722,105018,105096,105119,105143,105156,105190,105200,105228,105245,105310,105333,105334,105391,105595,105662,105807,106154,106169,106206,106240,106286,106287,106479,106494,106509,106625,106893,106896,106967,107012,107068,107202,107226,107313,107351,107371,107420,107625,107660,107663,107693,107717,107727,107905,107961,108241,108260,108307,108353,108356,108357,108388,108430,108450,108463,108465,108478,108487,108489,108511,108522,108553,108554,108577,108581,108598,108623,108626,108631,108632,108725,108759,108815,108852,108853,108928,108945,108981,108987,109020,109190,109217,109261,109321,109412,109418,109586,109639,109819,109911,109946,109963,109979,110173,110178,110224,110229,110265,110270,110277,110349,110350,110353,110354,110355,110364,110413,110547,110686,110732,110733,110810,110851,110857,111015,111048,111131,111312,111314,111321,111322,111729,111734,111762,111790,111939,111944,111954,111965,112023,112124,112125,112151,112153,112177,112300,112301,112323,112357,112444,112608,112609,112625,112641,112667,112686,112788,112803,112818,112930,113178,113286,113415,113425,113538,113595,113596,113653,113717,113813,113864,113917,113924,113936,113971,114043,114099,114194,114232,114236,114308,114340,114446,114448,114535,114564,114622,114745,114862,114963,115113,115230,115567,115715,115740,115794,116005,116006,116226,116242,116267,116287,116338,116415,116566,116588,116589,116605,116673,116674,116741,116742,116752,116756,116786,116867,116982,117002,117074,117193,117197,117343,117448,117533,117612,117756,117757,117989,118375,118390,118399,118419,118465,118743,118936,119056,119321,119661,119675,119683,119810,119837,119964,119978,120120,120209,120377,120608,120697,122349,122575,123147,123802,123899,124080,124140,124194,124195,124395,124410,124494,124786,124896,125206,125367,125426,125428,125440,125447,125838,126047,126289,126294,126438,126546,126659,126791,126830,127050,127090,127230,127271,127366,127368,127371,127399,127401,127619,127720,127911,127958,128034,128207,128223,128390,128400,128705,128712,128715,128740,128893,129188,129191,129192,129193,129196,129201,129874,129898,130050,130166,130253,130298,130586,130592,130706,130713,131096,131149,131182,131264,131518,131520,131573,131586,131646,131680,131681,131770,131930,131942,132052,132193,132232,132340,132405,132473,132474,132477,133175,133844,133845,133898,133965,134623,134732,135136,135429,135432,135643,135660,135806,135865,136080,136110,136149,136192,136302,136303,136430,136435,136436,136668,136707,136804,136829,136880,136947,137310,137667,137822,138056,138060,138103,138379,138565,138699,138899,139092,139095,139273,139369,139498,139518,139587,139589,139630,139643,139648,139804,140002,140005,140291,140340,140439,140457,140499,140501,140596,140960,140999,141166,141182,141208,141212,141351,141391,141400,141534,141821,141902,141949,142074,142095,142219,142329,142343,142455,142494,142598,142769,142770,142794,142838,142849,142853,142876,142984,143085,143103,143270,143277,143337,143598,143653,143846,144176,144533,144677,144932,145064,145139,145140,145545,145564,145604,145665,145728,145739,145815,146065,146066,146171,146206,146210,146233,146234,146323,146346,146489,146493,146637,146638,146646,146722,146850,146885,146921,146953,146984,147103,147105,147189,147571,147729,147814,147864,147885,148048,148080,148109,148116,148149,148465,148862,149073,149118,149326,150075,150103,150653,150654,150672,151040,151117,151126,151380,151384,151513,151639,151799,151801,151803,151806,151807,151847,151970,152677,153152,153288,153332,153339,153360,153406,153452,153518,153658,153687,153734,153791,153800,153845,153906,153930,154064,154116,154364,154392,154412,154473,154587,154745,154768,154924,154965,154967,154982,154983,154999,155015,155089,155168,155211,155389,155418,155645,155838,156001,156040,156067,156092,156415,156822,156841,156891,156896,157198,157371,157397,157960,158028,158166,158417,158539,158559,158641,158704,158709,158869,158870,158871,158898,158926,158927,158928,158931,159309,159322,159831,159926,160389,160831,161441,161474,161476,161645,161802,161964,162147,162669,162670,162694,162780,162803,162804,162904,162985,162987,162989,163024,163077,163078,163132,163134,163137,163138,163139,163144,163146,163147,163270,163327,163329,163542,163696,163785,163828,164212,164293,164702,165159,165254,165557,165790,166062,166104,166216,166240,166442,166452,166477,166521,166523,166531,166610,166613,166703,166710,166715,166794,166873,167141,167142,167143,167152,167336,167404,167418,167420,167486,168013,168092,168139,168345,168374,169228,169402,169417,169440,169441,169692,169754,169755,169826,169930,169931,169969,170083,170130,170206,170221,170535,170577,170695,170732,170891,170916,170942,171018,171025,171031,171038,171110,171115,171627,171630,171748,172019,172258,172355,172453,172463,173172,173388,173693,173694,173780,173935,174576,174653,174788,175035,175124,175198,175199,175443,175642,175914,175977,176158,176245,176273,176287,176292,176298,176301,176311,176496,176508,176509,177106,177132,177166,177191,177474,177506,177509,177580,177679,177689,177699,177709,177814,177887,177937,178005,178025,178083,178090,178434,178533,178550,178680,178754,178781,178788,178789,178868,178869,178886,179054,179062,179126,179297,179302,179344,179813,179828,179852,179955,179998,179999,180367,180436,180523,180745,180746,180829,181078,181244,181443,181444,181447,181839,181841,182060,182205,182206,182255,182300,182317,182469,182483,182578,182587,182896,183133,183161,183274,183291,183423,184237,184322,184356,184492,184560,184591,184639,184642,184718,184951,184989,185212,185213,185542,185613,185660,185692,185731,185736,185756,185773,185874,185880,186043,186181,186497,186541,186559,186621,186789,186794,186914,187052,187053,187054,187055,187267,187331,187538,187663,187892,187921,187941,188055,188056,188057,188058,188059,188066,188067,188076,188139,189046,189117,189123,189275,190054,190327,190569,190704,191788,192002,192809,193968,194829,195322,195516,195539,195571,195600,195604,196144,196935,197474,198113,198188,198369,198373,198939,198946,199029,199221,199448,199547,201903,202420,202955,204011,204066,204356,204389,204949,205909,206914,206919,207141,207254,208352,209669,211308,211711,212799,212888,213457].map(String))
 
         // ---------------------------------------------------------------- settings
-        const DEFAULTS = { checklist: true, recent: true, recentRange: "month", recentPos: "top", planDate: true, sequels: true, german: true, filters: true, polish: true, pick: true, remember: true, ready: true, order: true, hideSeen: true, countdown: true, alerts: true }
+        const DEFAULTS = { checklist: true, recent: true, recentRange: "month", recentPos: "top", sequels: true, german: true, filters: true, polish: true, pick: true, remember: true, ready: true, order: true, hideSeen: true, countdown: true, alerts: true }
         const prefs = Object.assign({ pickAudio: "german" }, DEFAULTS, safeGet("giga.prefs") || {})
         function safeGet(key) { try { return $storage.get(key) } catch (e) { return undefined } }
         function savePrefs() { try { $storage.set("giga.prefs", prefs) } catch (e) { } }
@@ -695,9 +695,9 @@ render();})();</script></body></html>`
         const AL_GAP = 4000, AL_PAUSE = 65000, REL_DAYS = 30
         let alNext = 0, alChain = Promise.resolve()
         let relFull = {}
-        try { relFull = $storage.get("giga.relFull") || {} } catch (e) { }
+        try { relFull = $storage.get("giga.relFull2") || {} } catch (e) { }
         let relFullTimer = null
-        function saveRelFull() { if (relFullTimer) return; relFullTimer = ctx.setTimeout(() => { relFullTimer = null; try { $storage.set("giga.relFull", relFull) } catch (e) { } }, 3000) }
+        function saveRelFull() { if (relFullTimer) return; relFullTimer = ctx.setTimeout(() => { relFullTimer = null; try { $storage.set("giga.relFull2", relFull) } catch (e) { } }, 3000) }
         const sleep = (ms) => new Promise(r => ctx.setTimeout(r, ms))
         function alDetails(id) {
             const run = alChain.then(async () => {
@@ -727,7 +727,8 @@ render();})();</script></body></html>`
                 let det = null
                 try { det = await alDetails(id) } catch (e) { det = null }
                 delete relWaiting[id]
-                if (!det) return null
+                // Only remember real answers: a rate-limited or failed lookup has no relations block
+                if (!det || !det.relations || !Array.isArray(det.relations.edges)) return null
                 {
                     const edges = ((det && det.relations && det.relations.edges) || []).filter(e => e && e.node && e.node.id).map(e => ({
                         relationType: e.relationType,
@@ -780,7 +781,6 @@ render();})();</script></body></html>`
                 markAllCards()
                 checkDubAlerts()
                 checkSequels()
-                renderPlanPanel()
                 updateRecent()
                 if (prefs.checklist) computeAllChecks()
                 tray.update()
@@ -1078,25 +1078,13 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             tray.update()
         }
 
-        // ---------------------------------------------------------------- Planning by date added (My Lists page)
-        // A panel under Seanime's list filters: pick a range and a sort, and your Planning shows
-        // added in that range show up with when you added them. Click one to open it.
-        const PLAN_RANGES = [
-            { key: "off", label: "Off" },
-            { key: "week", label: "This week", min: 0, max: 7 },
-            { key: "month", label: "This month", min: 0, max: 31 },
-            { key: "year", label: "This year", min: 0, max: 365 },
-            { key: "old", label: "Over a year ago", min: 365, max: Infinity },
-            { key: "all", label: "All", min: -1, max: Infinity },
-        ]
-        const PLAN_PAGE = 30
-        let planRange = "off", planSort = "new", planPage = 0, planGerman = false, planEnglish = false
-
-        // English dubs for the panel (MyDubList, normal confidence), loaded once when the panel is first used
+        // ---------------------------------------------------------------- English dubs (for the checklist)
+        // MyDubList, normal confidence; loaded once when the checklist is first opened.
+        // (If GIGA's cover badges are set to English, that list is used instead.)
         const engIds = new Set()
         let engState = "idle"
         async function loadEnglishDubs() {
-            if (engState !== "idle") return
+            if (engState !== "idle" || dub.lang === "english") return
             engState = "loading"
             try {
                 const base = "https://raw.githubusercontent.com/Joelis57/MyDubList/refs/heads/main/dubs/"
@@ -1109,135 +1097,12 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                 }
                 engState = "ready"
             } catch (e) { engState = "idle"; console.error("GIGA English dubs: " + e) }
-            renderPlanPanel()
+            renderCheckPanel()
+            if (trayView === "check") tray.update()
         }
         function hasEnglishDub(id) { return engIds.has(String(id)) || (dub.lang === "english" && dubReady && dubIds.has(String(id))) }
-        function planList() {
-            const r = PLAN_RANGES.find(x => x.key === planRange)
-            const out = []
-            if (!r || planRange === "off") return out
-            const now = Date.now() / 1000
-            for (const id in listStatus) {
-                if (listStatus[id] !== "PLANNING") continue
-                const t = listAdded[id] || 0
-                const age = t ? (now - t) / 86400 : -1
-                if (planRange !== "all" && (age < r.min || age >= r.max)) continue
-                const de = germanInfo(id)
-                const en = hasEnglishDub(id)
-                if (planGerman && !(de && de.kind === "dub")) continue
-                if (planEnglish && !en) continue
-                out.push({ id, t, m: listMedia[id] || { id }, de, en })
-            }
-            out.sort((a, b) => planSort === "new" ? b.t - a.t : (a.t || 9e12) - (b.t || 9e12))
-            return out
-        }
-        function fmtAdded(t) {
-            if (!t) return "date unknown"
-            const days = Math.floor((Date.now() / 1000 - t) / 86400)
-            const d = new Date(t * 1000)
-            const ago = days <= 0 ? "today" : days === 1 ? "yesterday" : days < 31 ? days + " days ago" : days < 365 ? Math.round(days / 30.4) + " months ago" : (days / 365).toFixed(1).replace(".0", "") + " years ago"
-            return "added " + ago + " · " + d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear()
-        }
+        function englishKnown() { return engState === "ready" || (dub.lang === "english" && dubReady) }
         const esc = (x) => String(x == null ? "" : x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
-
-        let planBox = null, planBuilding = false, planSince = 0, planRendering = false, planAgain = false, planRenderSince = 0
-        async function ensurePlanPanel(anchor) {
-            if (!prefs.planDate || !currentPath.startsWith("/lists") || (planBuilding && Date.now() - planSince < 4000)) return
-            try {
-                const parent = await anchor.getParent()
-                if (!parent || await parent.queryOne("[data-giga-planpanel]")) return
-                planBuilding = true; planSince = Date.now()
-                planBox = await ctx.dom.createElement("div")
-                planBox.setAttribute("data-giga-planpanel", "true")
-                planBox.setAttribute("class", "giga-plan")
-                anchor.after(planBox)
-                await renderPlanPanel()
-            } catch (e) { console.error("GIGA plan panel: " + e) }
-            planBuilding = false
-        }
-
-        // Rebuilt on every change: chips + (when a range is picked) a page of cards
-        async function renderPlanPanel() {
-            if (!planBox || !currentPath.startsWith("/lists")) return
-            if (planRendering && Date.now() - planRenderSince < 4000) { planAgain = true; return }
-            planRendering = true; planRenderSince = Date.now()
-            try {
-                const box = planBox
-                const parts = []
-                const head = await ctx.dom.createElement("div")
-                head.setAttribute("class", "giga-plan-h")
-                head.setInnerHTML('<span class="giga-plan-t">🗓️ Planning by date added</span>')
-                parts.push(head)
-                const chip = async (label, on, onClick, color) => {
-                    const el = await ctx.dom.createElement("span")
-                    el.setAttribute("class", "giga-chip" + (on ? " on" : ""))
-                    if (on) el.setCssText("background:" + (color || "#7c3aed"))
-                    el.setInnerHTML("<span>" + esc(label) + "</span>")
-                    el.addEventListener("click", onClick)
-                    head.append(el)
-                }
-                for (const r of PLAN_RANGES) await chip(r.label, planRange === r.key, () => { planRange = r.key; planPage = 0; renderPlanPanel() })
-                if (planRange !== "off") {
-                    const sep = await ctx.dom.createElement("span"); sep.setAttribute("class", "giga-plan-sep"); head.append(sep)
-                    await chip("Newest first", planSort === "new", () => { planSort = "new"; planPage = 0; renderPlanPanel() }, "#3f3f46")
-                    await chip("Oldest first", planSort === "old", () => { planSort = "old"; planPage = 0; renderPlanPanel() }, "#3f3f46")
-                    const sep2 = await ctx.dom.createElement("span"); sep2.setAttribute("class", "giga-plan-sep"); head.append(sep2)
-                    const de = await ctx.dom.createElement("span")
-                    de.setAttribute("class", "giga-chip" + (planGerman ? " on" : ""))
-                    if (planGerman) de.setCssText("background:#0b0b0b;color:#FFCE00;border-color:rgba(255,206,0,.55)")
-                    de.setInnerHTML(FLAG + "<span>German dub only</span>")
-                    if (engState === "idle" && dub.lang !== "english") loadEnglishDubs()
-                    de.addEventListener("click", () => { planGerman = !planGerman; planPage = 0; renderPlanPanel() })
-                    head.append(de)
-                    await chip("🎙️ English dub only", planEnglish, () => { planEnglish = !planEnglish; planPage = 0; renderPlanPanel() }, "#be123c")
-                }
-                if (planRange !== "off") {
-                    const list = planList()
-                    const pages = Math.max(1, Math.ceil(list.length / PLAN_PAGE))
-                    if (planPage >= pages) planPage = pages - 1
-                    const info = await ctx.dom.createElement("div")
-                    info.setAttribute("class", "giga-plan-n")
-                    info.setInnerHTML(!listLoaded ? "Loading your lists…" : list.length + " show" + (list.length === 1 ? "" : "s") + " in Planning" + (planGerman && planEnglish ? " with German and English dubs" : planGerman ? " with a German dub" : planEnglish ? " with an English dub" : "") + (pages > 1 ? " · page " + (planPage + 1) + " of " + pages : ""))
-                    parts.push(info)
-                    const grid = await ctx.dom.createElement("div")
-                    grid.setAttribute("class", "giga-plan-grid")
-                    for (const it of list.slice(planPage * PLAN_PAGE, (planPage + 1) * PLAN_PAGE)) {
-                        const card = await ctx.dom.createElement("div")
-                        card.setAttribute("class", "giga-plan-card")
-                        const img = (it.m && it.m.coverImage && (it.m.coverImage.large || it.m.coverImage.medium)) || ""
-                        const d = it.de
-                        const deLine = d && d.kind === "dub"
-                            ? '<span class="giga-plan-de" title="' + esc(d.tip) + '">' + FLAG + MIC.replace('width="13" height="13"', 'width="11" height="11"') + "<span>" +
-                              (d.source === "aniSearch" ? "German dub" : d.complete ? "German dub · complete" : "German dub · " + d.dub + "/" + d.total) + "</span></span>"
-                            : '<span class="giga-plan-de none">No German dub known</span>'
-                        const enLine = it.en ? '<span class="giga-plan-de en">' + MIC.replace('width="13" height="13"', 'width="11" height="11"') + "<span>English dub</span></span>"
-                            : engState === "ready" || (dub.lang === "english" && dubReady) ? '<span class="giga-plan-de none">No English dub known</span>' : ""
-                        card.setInnerHTML('<img src="' + esc(img) + '" alt="" loading="lazy"><b>' + esc(titleOf(it.m)) + "</b><i>" + esc(fmtAdded(it.t)) + "</i>" + deLine + enLine)
-                        card.addEventListener("click", () => ctx.screen.navigateTo("/entry", { id: String(it.id) }))
-                        grid.append(card)
-                    }
-                    parts.push(grid)
-                    if (pages > 1) {
-                        const pager = await ctx.dom.createElement("div")
-                        pager.setAttribute("class", "giga-plan-pager")
-                        const btn = async (label, enabled, go) => {
-                            const el = await ctx.dom.createElement("span")
-                            el.setAttribute("class", "giga-chip" + (enabled ? "" : " zero"))
-                            el.setInnerHTML("<span>" + label + "</span>")
-                            if (enabled) el.addEventListener("click", go)
-                            pager.append(el)
-                        }
-                        await btn("‹ Prev", planPage > 0, () => { planPage--; renderPlanPanel() })
-                        await btn("Next ›", planPage < pages - 1, () => { planPage++; renderPlanPanel() })
-                        parts.push(pager)
-                    }
-                }
-                box.setInnerHTML("")
-                for (const el of parts) box.append(el)
-            } catch (e) { console.error("GIGA plan panel: " + e) }
-            planRendering = false
-            if (planAgain) { planAgain = false; renderPlanPanel() }
-        }
 
         // ---------------------------------------------------------------- Recently watched (home page)
         // A row on the home page: shows you're watching, rewatching or paused, newest first.
@@ -1344,9 +1209,9 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         // Season relations are looked up once per show and remembered.
         const SERIES_FORMATS = ["TV", "TV_SHORT", "ONA"]
         let relStore = {}
-        try { relStore = $storage.get("giga.rel") || {} } catch (e) { }
+        try { relStore = $storage.get("giga.rel2") || {} } catch (e) { }
         let relSaveTimer = null
-        function saveRel() { if (relSaveTimer) return; relSaveTimer = ctx.setTimeout(() => { relSaveTimer = null; try { $storage.set("giga.rel", relStore) } catch (e) { } }, 3000) }
+        function saveRel() { if (relSaveTimer) return; relSaveTimer = ctx.setTimeout(() => { relSaveTimer = null; try { $storage.set("giga.rel2", relStore) } catch (e) { } }, 3000) }
         // Prequel/sequel neighbours of a series entry: [[type, id, format, episodes, status]]
         async function seriesNeighbours(id) {
             if (relStore[id]) return relStore[id]
@@ -1392,6 +1257,19 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             { key: "caught", label: "Caught up (airing)" },
             { key: "all", label: "All" },
         ]
+        let checkDe = false, checkEn = false   // dub filters, shared by the G menu and My Lists
+        function seasonLabel(x) { return x.seasons > 1 ? x.seasons + " seasons · on S" + x.seasonNo : x.long ? "One season · 50+ eps" : "One season" }
+        function dubOk(x) { return (!checkDe || isGermanDub(x.id)) && (!checkEn || hasEnglishDub(x.id)) }
+        function isGermanDub(id) { const d = germanInfo(id); return !!(d && d.kind === "dub") }
+        function dubBadges(id) {
+            const d = germanInfo(id)
+            const de = d && d.kind === "dub"
+                ? '<span class="giga-plan-de" title="' + esc(d.tip) + '">' + FLAG + "<span>" + (d.source === "aniSearch" ? "German dub" : d.complete ? "German dub · complete" : "German dub · " + d.dub + "/" + d.total) + "</span></span>"
+                : '<span class="giga-plan-de none">No German dub</span>'
+            const en = hasEnglishDub(id) ? '<span class="giga-plan-de en">English dub</span>'
+                : englishKnown() ? '<span class="giga-plan-de none">No English dub</span>' : ""
+            return '<span style="display:flex;flex-wrap:wrap;gap:.25rem">' + de + en + "</span>"
+        }
         let checkGroup = "off", checkLen = "any", checkBox = null, checkBuilding = false, checkSince = 0
         let checkRendering = false, checkAgain = false, checkRenderSince = 0
         const checkInfo = {}   // id -> computed progress (filled as season chains come in)
@@ -1445,16 +1323,17 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         }
 
         function checkList(group, len) {
-            const list = Object.values(checkInfo).filter(x => (group === "all" || x.group === group) && (len === "any" || (len === "long") === x.long))
+            const list = Object.values(checkInfo).filter(x => (group === "all" || x.group === group) && (len === "any" || (len === "long") === x.long) && dubOk(x))
             list.sort((a, b) => group === "started" ? a.pct - b.pct : b.pct - a.pct)
             return list
         }
         function checkLine(x) {
             const pctWhole = Math.round(100 * x.pct)
-            const seasonPart = x.long && x.seasons > 1 ? "S" + x.seasonNo + "/" + x.seasons + " · " : x.long ? "long · " : ""
+            const seasonPart = seasonLabel(x) + " · "
             const ep = "Ep " + x.prog + (x.seasonTotal ? "/" + x.seasonTotal : x.avail ? "/" + x.avail : "")
             const left = x.left > 0 && x.group !== "caught" ? " · " + x.left + " left" : x.group === "caught" ? " · caught up" : ""
-            return seasonPart + ep + left + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of show" : "")
+            const dubs = (isGermanDub(x.id) ? " · 🇩🇪 DE" : "") + (hasEnglishDub(x.id) ? " · EN dub" : "")
+            return seasonPart + ep + left + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of show" : "") + dubs
         }
 
         async function ensureCheckPanel(anchor) {
@@ -1483,7 +1362,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                 head.setInnerHTML('<span class="giga-plan-t">✅ Watching checklist</span>')
                 parts.push(head)
                 const all = Object.values(checkInfo)
-                const count = (g) => all.filter(x => (g === "all" || x.group === g) && (checkLen === "any" || (checkLen === "long") === x.long)).length
+                const count = (g) => all.filter(x => (g === "all" || x.group === g) && (checkLen === "any" || (checkLen === "long") === x.long) && dubOk(x)).length
+                if (checkGroup !== "off") loadEnglishDubs()
                 const chip = async (label, on, go, color) => {
                     const el = await ctx.dom.createElement("span")
                     el.setAttribute("class", "giga-chip" + (on ? " on" : ""))
@@ -1500,11 +1380,18 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                 if (checkGroup !== "off") {
                     const sep = await ctx.dom.createElement("span"); sep.setAttribute("class", "giga-plan-sep"); head.append(sep)
                     await chip("Any length", checkLen === "any", () => { checkLen = "any"; renderCheckPanel() }, "#3f3f46")
-                    await chip("Short (one season)", checkLen === "short", () => { checkLen = "short"; renderCheckPanel() }, "#3f3f46")
-                    await chip("Long (several seasons / 50+ eps)", checkLen === "long", () => { checkLen = "long"; renderCheckPanel() }, "#2563eb")
+                    await chip("One season", checkLen === "short", () => { checkLen = "short"; renderCheckPanel() }, "#3f3f46")
+                    await chip("Several seasons / 50+ eps", checkLen === "long", () => { checkLen = "long"; renderCheckPanel() }, "#2563eb")
+                    const sep2 = await ctx.dom.createElement("span"); sep2.setAttribute("class", "giga-plan-sep"); head.append(sep2)
+                    const deChip = await ctx.dom.createElement("span")
+                    deChip.setAttribute("class", "giga-chip" + (checkDe ? " on" : ""))
+                    if (checkDe) deChip.setCssText("background:#0b0b0b;color:#FFCE00;border-color:rgba(255,206,0,.55)")
+                    deChip.setInnerHTML(FLAG + "<span>German dub</span>")
+                    deChip.addEventListener("click", () => { checkDe = !checkDe; renderCheckPanel() })
+                    head.append(deChip)
+                    await chip("English dub", checkEn, () => { checkEn = !checkEn; renderCheckPanel() }, "#be123c")
 
-                    const list = all.filter(x => (checkGroup === "all" || x.group === checkGroup) && (checkLen === "any" || (checkLen === "long") === x.long))
-                    list.sort((a, b) => checkGroup === "started" ? a.pct - b.pct : b.pct - a.pct)
+                    const list = checkList(checkGroup, checkLen)
                     const total = Object.keys(listStatus).filter(id => ["CURRENT", "REPEATING", "PAUSED"].indexOf(listStatus[id]) !== -1).length
                     const info = await ctx.dom.createElement("div")
                     info.setAttribute("class", "giga-plan-n")
@@ -1521,16 +1408,14 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                         const st = listStatus[x.id]
                         const epLine = "Ep " + x.prog + (x.seasonTotal ? " / " + x.seasonTotal : x.avail ? " / " + x.avail + " aired" : "") +
                             (x.left > 0 && x.group !== "caught" ? " · " + x.left + " left" + (x.long && x.seasons > 1 ? " in the show" : "") : "")
-                        const tag = x.long
-                            ? '<span class="giga-ck-tag long">' + (x.seasons > 1 ? "Season " + x.seasonNo + " of " + x.seasons : "Long show") + "</span>"
-                            : '<span class="giga-ck-tag">One season</span>'
+                        const tag = '<span class="giga-ck-tag' + (x.long ? " long" : "") + '">' + esc(seasonLabel(x)) + "</span>"
                         const bars = x.long && x.seasons > 1
                             ? '<div class="giga-ck-bar" title="Whole show ' + pctWhole + '%"><i style="width:' + pctWhole + '%"></i></div>' +
                               '<div class="giga-ck-bar season" title="This season ' + seasonPct + '%"><i style="width:' + seasonPct + '%"></i></div>'
                             : '<div class="giga-ck-bar" title="' + pctWhole + '%"><i style="width:' + pctWhole + '%"></i></div>'
                         card.setInnerHTML('<img src="' + esc(coverOf(x.m)) + '" alt="" loading="lazy"><b>' + esc(titleOf(x.m)) + "</b>" + tag + bars +
                             "<i>" + esc(epLine) + (x.long && x.seasons > 1 ? " · " + pctWhole + "% of the show" + (x.unknown ? " (some seasons still airing)" : "") : "") +
-                            (st === "PAUSED" ? " · paused" : st === "REPEATING" ? " · rewatching" : "") + "</i>")
+                            (st === "PAUSED" ? " · paused" : st === "REPEATING" ? " · rewatching" : "") + "</i>" + dubBadges(x.id))
                         card.addEventListener("click", () => ctx.screen.navigateTo("/entry", { id: String(x.id) }))
                         grid.append(card)
                     }
@@ -1553,7 +1438,6 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         const fPick = ctx.fieldRef(prefs.pick), fRemember = ctx.fieldRef(prefs.remember), fOrder = ctx.fieldRef(prefs.order)
         const fHideSeen = ctx.fieldRef(prefs.hideSeen), fCountdown = ctx.fieldRef(prefs.countdown), fAlerts = ctx.fieldRef(prefs.alerts)
         const fReady = ctx.fieldRef(prefs.ready), fPickAudio = ctx.fieldRef(prefs.pickAudio), fSequels = ctx.fieldRef(prefs.sequels)
-        const fPlanDate = ctx.fieldRef(prefs.planDate)
         const fChecklist = ctx.fieldRef(prefs.checklist)
         fChecklist.onValueChange(async (v) => {
             prefs.checklist = v; savePrefs()
@@ -1564,11 +1448,6 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         fRecent.onValueChange((v) => { prefs.recent = v; savePrefs(); updateRecent() })
         fRecentRange.onValueChange((v) => { prefs.recentRange = v; savePrefs(); updateRecent() })
         fRecentPos.onValueChange((v) => { prefs.recentPos = v; savePrefs(); updateRecent() })
-        fPlanDate.onValueChange(async (v) => {
-            prefs.planDate = v; savePrefs()
-            if (!v) { planBox = null; try { for (const b of await ctx.dom.query("[data-giga-planpanel]")) b.remove() } catch (e) { } }
-            else { try { for (const a of await ctx.dom.query("[data-anilist-collection-lists-search-options-stack]")) ensurePlanPanel(a) } catch (e) { } }
-        })
         fSequels.onValueChange((v) => { prefs.sequels = v; savePrefs(); tray.update() })
         fPick.onValueChange((v) => { prefs.pick = v; savePrefs(); rebuildBars() })
         fRemember.onValueChange((v) => { prefs.remember = v; savePrefs(); rebuildBars() })
@@ -1651,6 +1530,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         let trayCheckGroup = "almost", trayCheckLen = "any", trayCheckPage = 0
         function checkView() {
             if (!Object.keys(checkInfo).length) computeAllChecks()
+            loadEnglishDubs()
             const list = checkList(trayCheckGroup, trayCheckLen)
             const pages = Math.max(1, Math.ceil(list.length / 20))
             if (trayCheckPage >= pages) trayCheckPage = pages - 1
@@ -1671,10 +1551,12 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                 tray.flex(CHECK_GROUPS.map(g => btn(g.label.replace(" (airing)", "") + " " + n(g.key), trayCheckGroup === g.key, () => { trayCheckGroup = g.key }, "giga-ck-g-" + g.key)), { gap: 1, style: { flexWrap: "wrap" } }),
                 tray.flex([
                     btn("Any length", trayCheckLen === "any", () => { trayCheckLen = "any" }, "giga-ck-any"),
-                    btn("Short", trayCheckLen === "short", () => { trayCheckLen = "short" }, "giga-ck-short"),
-                    btn("Long", trayCheckLen === "long", () => { trayCheckLen = "long" }, "giga-ck-long"),
-                ], { gap: 1 }),
-                tray.text(!listLoaded ? "Loading your lists…" : done < total ? `Checking seasons… ${done} of ${total}` : "Short = one season · Long = several seasons or 50+ episodes (counted over the whole show)", small),
+                    btn("One season", trayCheckLen === "short", () => { trayCheckLen = "short" }, "giga-ck-short"),
+                    btn("Several seasons", trayCheckLen === "long", () => { trayCheckLen = "long" }, "giga-ck-long"),
+                    btn("🇩🇪 German dub", checkDe, () => { checkDe = !checkDe }, "giga-ck-de"),
+                    btn("English dub", checkEn, () => { checkEn = !checkEn }, "giga-ck-en"),
+                ], { gap: 1, style: { flexWrap: "wrap" } }),
+                tray.text(!listLoaded ? "Loading your lists…" : done < total ? `Checking seasons… ${done} of ${total}` : "Several seasons (or 50+ episodes) count over the whole show, so the end of season 1 of 4 isn't \"almost done\".", small),
                 pager,
                 ...list.slice(trayCheckPage * 20, trayCheckPage * 20 + 20).map(x => tray.stack([
                     tray.button(titleOf(x.m), { intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", width: "100%" },
@@ -1724,7 +1606,6 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             tray.switch("Ready in German list", { fieldRef: fReady }),
             tray.switch("German dub alerts", { fieldRef: fAlerts }),
             tray.switch("Sequel alerts", { fieldRef: fSequels }),
-            tray.switch("Planning by date added (My Lists)", { fieldRef: fPlanDate }),
             tray.switch("Watching checklist (G menu + My Lists)", { fieldRef: fChecklist }),
             tray.switch("Recently watched on the home page", { fieldRef: fRecent }),
             tray.select("Recently watched: how far back", { options: [{ label: "Today", value: "today" }, { label: "This week", value: "week" }, { label: "This month", value: "month" }, { label: "Any time", value: "all" }], fieldRef: fRecentRange }),
@@ -1780,7 +1661,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             ctx.dom.observe(TORRENTS, (els) => { for (const t of els) ensureBar(t) })
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })
             ctx.dom.observe("[data-media-entry-card-container]", (cards) => markCards(cards))
-            ctx.dom.observe("[data-anilist-collection-lists-search-options-stack]", (els) => { for (const a of els) { ensurePlanPanel(a); ensureCheckPanel(a) } })
+            ctx.dom.observe("[data-anilist-collection-lists-search-options-stack]", (els) => { for (const a of els) ensureCheckPanel(a) })
             loadLists(false)
             loadGermanData()
             // Cards already on screen when the plugin starts
@@ -1789,7 +1670,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         })
         ctx.screen.onNavigate(() => {
             updateRecent()
-            if (!currentPath.startsWith("/lists")) { planBox = null; planRange = "off"; checkBox = null }
+            if (!currentPath.startsWith("/lists")) { checkBox = null }
             else if (prefs.checklist && listLoaded) computeAllChecks()
             if (!currentPath.startsWith("/entry")) { active.clear(); restoredFor = "" }
             ensureStyle()
