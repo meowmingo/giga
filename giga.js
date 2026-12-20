@@ -1359,7 +1359,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             { key: "season", label: "Season almost done" },
             { key: "half", label: "Halfway" },
             { key: "started", label: "Just started" },
-            { key: "caught", label: "Caught up (airing)" },
+            { key: "airing", label: "Airing / New" },
             { key: "all", label: "All" },
         ]
         // Real season boundaries: AniList lists split seasons as separate entries (Durarara!!×2 Shou / Ten / Ketsu,
@@ -1390,7 +1390,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             if (o.movie) return ""
             return p[0] + ":" + (o.seasons || o.season || "1")
         }
-        const PART_RE = /\s*[:\-–]?\s*(?:part|cour)\s*\d+\b|\s*\d+(?:st|nd|rd|th)\s*cour\b|\s*(?:shou|ten|ketsu)\s*$/gi
+        const PART_RE = /\s*[:\-–]?\s*(?:part|cour)s?\s*\d+(?:\s*(?:&|and|-|–|~|\+)\s*\d+)*\b|\s*\d+(?:st|nd|rd|th)\s*cour\b|\s*(?:shou|ten|ketsu)\s*$/gi
         function partBase(t) { return String(t || "").toLowerCase().replace(PART_RE, "").replace(/[^a-z0-9×]+/g, " ").trim() }
 
         let checkDe = false, checkEn = false   // dub filters, shared by the G menu and My Lists
@@ -1427,11 +1427,11 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         let checkRendering = false, checkAgain = false, checkRenderSince = 0
         const checkInfo = {}   // id -> computed progress (filled as season chains come in)
 
+        // Episodes out so far: from the next airing episode when the show is still airing, else the total
         function aired(m) {
-            const eps = Number(m && m.episodes) || 0
-            if (eps) return eps
             const n = m && (m.nextAiringEpisode || m.NextAiringEpisode)
-            return n && Number(n.episode) ? Number(n.episode) - 1 : 0
+            if (n && Number(n.episode)) return Number(n.episode) - 1
+            return Number(m && m.episodes) || 0
         }
         async function computeCheck(id) {
             const m = listMedia[id] || { id }
@@ -1440,12 +1440,12 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const avail = aired(m)
             const chain = await seasonChain(id)
             let long = false, wholeDone = prog, wholeTotal = seasonTotal, seasonNo = 1, seasons = 1, unknown = !seasonTotal, afterEps = 0, afterSeasons = 0
-            let sOff = 0, sLen = seasonTotal, partNo = 1, parts = 1
+            let sOff = 0, sLen = seasonTotal, partNo = 1, parts = 1, announced = 0, wholeGap = false
             if (chain) {
                 // every entry of the show, oldest first, grouped into real seasons
-                const all = chain.before.map(x => ({ id: x[1], eps: x[3], title: x[5] || "" }))
-                    .concat([{ id: String(id), eps: seasonTotal, title: (m.title && (m.title.romaji || m.title.english || m.title.userPreferred)) || "", me: true }])
-                    .concat(chain.after.map(x => ({ id: x[1], eps: x[3], title: x[5] || "" })))
+                const all = chain.before.map(x => ({ id: x[1], eps: x[3], title: x[5] || "", status: x[4] }))
+                    .concat([{ id: String(id), eps: seasonTotal, title: (m.title && (m.title.romaji || m.title.english || m.title.userPreferred)) || "", me: true, status: String(m.status || "").toUpperCase() }])
+                    .concat(chain.after.map(x => ({ id: x[1], eps: x[3], title: x[5] || "", status: x[4] })))
                 for (let i = 0; i < all.length; i++) {
                     let k = awSeasonKey(all[i].id)
                     if (!k && i > 0 && partBase(all[i].title) && partBase(all[i].title) === partBase(all[i - 1].title)) k = all[i - 1].key
@@ -1461,9 +1461,23 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                 partNo = myParts.indexOf(me) + 1
                 sOff = myParts.slice(0, partNo - 1).reduce((a, e) => a + e.eps, 0)
                 sLen = myParts.every(e => e.eps) ? myParts.reduce((a, e) => a + e.eps, 0) : 0
+                // Seasons after this one: only ones that are out (or airing) count; announced ones are noted
                 const later = all.slice(all.indexOf(me) + 1).filter(e => e.key !== me.key)
-                afterSeasons = keys.length - seasonNo
-                afterEps = later.reduce((a, e) => a + e.eps, 0)
+                const laterOut = later.filter(e => e.status !== "NOT_YET_RELEASED")
+                const outKeys = [], annKeys = []
+                for (const e of later) {
+                    const list = e.status === "NOT_YET_RELEASED" ? annKeys : outKeys
+                    if (list.indexOf(e.key) === -1 && outKeys.indexOf(e.key) === -1) list.push(e.key)
+                }
+                afterSeasons = outKeys.length
+                announced = annKeys.filter(k => outKeys.indexOf(k) === -1).length
+                afterEps = laterOut.reduce((a, e) => a + e.eps, 0)
+                // AniWorld knows the real season number even when AniList's chain doesn't reach back to season 1
+                const aw = /:(\d+)$/.exec(me.key)
+                if (aw && +aw[1] > seasonNo) { seasonNo = +aw[1]; wholeGap = true }   // earlier seasons missing from AniList's chain
+                seasons = seasonNo + afterSeasons + announced
+                // whole-show progress only over what's out
+                all.splice(0, all.length, ...all.filter(e => e.status !== "NOT_YET_RELEASED" || e.me))
                 if (all.length > 1) {
                     long = seasons > 1 || all.reduce((a, e) => a + e.eps, 0) >= 50
                     wholeDone = all.slice(0, all.indexOf(me)).reduce((a, e) => a + e.eps, 0) + prog
@@ -1484,11 +1498,16 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const caught = airing && avail > 0 && prog >= avail
             const sPct = sTot > 0 ? Math.min(1, sPos / sTot) : avail > 0 ? Math.min(1, prog / avail) : 0
             const sLeft = sTot > 0 ? Math.max(0, sTot - sPos) : -1
-            const nearlyDone = sLeft >= 0 && (sLeft <= 3 || (sPct >= 0.75 && sLeft <= 26))
-            const group = caught ? "caught" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : sPct >= 0.25 ? "half" : "started"
+            // Thirds: 2/3 watched (or 4 or fewer left) = nearly done; 1/3 to 2/3 = halfway; under 1/3 = just started.
+            // Very long seasons need 26 or fewer left to count as nearly done.
+            const nearlyDone = sLeft >= 0 && (sLeft <= 4 || (sPct >= 2 / 3 && sLeft <= 26))
+            // Shows still airing get their own group, so the others only hold things you can finish now
+            const group = airing ? "airing" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : sPct >= 1 / 3 ? "half" : "started"
+            // Episodes until the show is done (this season + later seasons that are already out)
+            const toFinish = (sLeft >= 0 ? sLeft : Math.max(0, avail - prog)) + afterEps
             const base = long && wholeTotal > 0 ? wholeDone / wholeTotal : sPct
             const left = sLeft >= 0 ? sLeft : Math.max(0, avail - prog)
-            checkInfo[id] = { sPct, sLeft, incomplete: !chain, afterSeasons, afterEps, sOff, sLen, partNo, parts, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
+            checkInfo[id] = { wholeGap, toFinish, caught, airing, announced, sPct, sLeft, incomplete: !chain, afterSeasons, afterEps, sOff, sLen, partNo, parts, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
         }
         let checkComputing = false
         async function computeAllChecks() {
@@ -1512,8 +1531,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
 
         function checkList(group, len) {
             const list = Object.values(checkInfo).filter(x => (group === "all" || x.group === group) && (len === "any" || (len === "long") === x.long) && dubOk(x))
-            if (group === "almost" || group === "season") list.sort((a, b) => a.sLeft - b.sLeft || b.sPct - a.sPct)
-            else list.sort((a, b) => b.sPct - a.sPct)
+            if (group === "airing") list.sort((a, b) => (a.caught - b.caught) || (a.toFinish - b.toFinish) || b.sPct - a.sPct)
+            else list.sort((a, b) => (a.toFinish - b.toFinish) || b.sPct - a.sPct)
             return list
         }
         // Where you left off, in words: "Ep 9 / 12 in S2 · 3 left · then 2 more seasons (24 eps)"
@@ -1525,8 +1544,16 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const tot = useSeason ? x.sLen : x.seasonTotal
             const ep = "Ep " + pos + (tot ? " / " + tot : x.avail ? " / " + x.avail + " aired" : "") + inS + partTxt
             const sLeft = tot ? tot - pos : x.avail ? x.avail - x.prog : 0
-            let out = ep + (x.group === "caught" ? " · caught up" : sLeft > 0 ? " · " + sLeft + " left" : x.seasonTotal ? " · season done" : "")
-            if (x.afterSeasons > 0) out += " · then " + x.afterSeasons + " more season" + (x.afterSeasons === 1 ? "" : "s") + (x.afterEps ? " (" + x.afterEps + " eps)" : "")
+            if (x.airing) {
+                const nx = x.m && (x.m.nextAiringEpisode || x.m.NextAiringEpisode)
+                const when = nx && nx.airingAt ? " · next ep " + fmtLeft(Number(nx.airingAt) - Math.floor(Date.now() / 1000)) : ""
+                const behind = Math.max(0, x.avail - x.prog)
+                return "Airing · Ep " + x.prog + " / " + x.avail + " out" + (x.seasonTotal ? " (" + x.seasonTotal + " planned)" : "") + inS +
+                    (behind > 0 ? " · " + behind + " to catch up" : " · caught up") + when
+            }
+            let out = ep + (sLeft > 0 ? " · " + sLeft + " left" : x.seasonTotal ? " · season done" : "")
+            if (x.afterSeasons > 0) out += " · then " + x.afterSeasons + " more season" + (x.afterSeasons === 1 ? "" : "s") + (x.afterEps ? " (" + x.afterEps + " eps) · " + x.toFinish + " to finish" : "")
+            else if (x.announced > 0) out += " · next season announced"
             else if (x.seasons > 1) out += " · last season"
             return out
         }
@@ -1536,7 +1563,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const gd = germanInfo(x.id)
             const dubs = (gd && gd.kind === "dub" ? " · 🇩🇪 " + germanLabel(x.id, gd) : "") + (hasEnglishDub(x.id) ? " · 🇬🇧 English dub" : "")
             const sp = Math.round(100 * (x.sPct || 0))
-            return seasonPart + " · " + (x.seasons > 1 ? sp + "% of S" + x.seasonNo + " · " + pctWhole + "% of the show" : sp + "%") + dubs
+            return seasonPart + " · " + (x.seasons > 1 ? sp + "% of S" + x.seasonNo + (x.wholeGap ? "" : " · " + pctWhole + "% of the show") : sp + "%") + dubs
         }
 
         async function ensureCheckPanel(anchor) {
@@ -1623,7 +1650,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                               '<div class="giga-ck-bar season" title="This season ' + seasonPct + '%"><i style="width:' + seasonPct + '%"></i></div>'
                             : '<div class="giga-ck-bar" title="' + pctWhole + '%"><i style="width:' + pctWhole + '%"></i></div>'
                         card.setInnerHTML('<img src="' + esc(coverOf(x.m)) + '" alt="" loading="lazy"><b>' + esc(titleOf(x.m)) + "</b>" + tag + bars +
-                            "<i>" + esc(epLine) + (x.long && x.seasons > 1 ? " · " + pctWhole + "% of the show" + (x.unknown ? " (some seasons still airing)" : "") : "") +
+                            "<i>" + esc(epLine) + (x.long && x.seasons > 1 && !x.wholeGap ? " · " + pctWhole + "% of the show" + (x.unknown ? " (some seasons still airing)" : "") : "") +
                             (st === "PAUSED" ? " · paused" : st === "REPEATING" ? " · rewatching" : "") + "</i>" + dubBadges(x.id))
                         card.addEventListener("click", () => ctx.screen.navigateTo("/entry", { id: String(x.id) }))
                         grid.append(card)
