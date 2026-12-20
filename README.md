@@ -16,6 +16,7 @@ New in 1.6 (each has its own switch in the G menu):
 - **Watch order panel**: on each anime page, the previous and next seasons, movies, OVAs and side stories, with your list status, a German flag when dubbed and **+ Planning** to add one in one click.
 - **Hide Completed & Dropped** in Discover and Search, so only new things show up.
 - **Airing countdown** on cards of shows you're watching or planning: "Ep 7 · 2d 4h".
+- **➡️ Sequel alerts** (1.7): when a show on your list moves to Completed and it has a sequel that isn't on your lists, GIGA tells you (toast + system notification, with a 🇩🇪 note when the sequel has a German dub) and keeps it under **Sequels** in the G menu with **+ Planning**, **Open** and **Dismiss**.
 - **🔔 German dub alerts**: when the German dub of a show on your Watching, Planning, Paused or Rewatching list gets new episodes, GIGA tells you (system notification + toast) and lists it under **New** in the G menu. GIGA downloads fresh German data from `data/german.json` in this repo once a day; that file is refreshed from AniWorld by `tools/refresh_german.mjs`.
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
@@ -30,12 +31,11 @@ Install in Seanime with this manifest URL:
 https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 ```
 
-## Going back to 1.5.2
+## Going back to an older version
 
-Don't like the 1.6 features? First try switching the ones you don't want off in the G menu. To go back to 1.5.2 completely, uninstall GIGA in Seanime and install this manifest URL instead:
+Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
-```
-https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.json
-```
+- 1.6.1 (before Sequel alerts): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.6.1.json`
+- 1.5.2 (before all 1.6 features): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.json`
 
-It stays on 1.5.2 and won't update itself to 1.6. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
+A backup version stays where it is and won't update itself. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
