@@ -17,6 +17,7 @@ New in 1.6 (each has its own switch in the G menu):
 - **Hide Completed & Dropped** in Discover, so only new things show up (searching by name always shows everything).
 - **Airing countdown** on cards of shows you're watching or planning: "Ep 7 · 2d 4h".
 - **➡️ Sequel alerts** (1.7): when a show on your list moves to Completed and it has a sequel that isn't on your lists, GIGA tells you (toast + system notification, with a 🇩🇪 note when the sequel has a German dub) and keeps it under **Sequels** in the G menu with **+ Planning**, **Open** and **Dismiss**.
+- **🗓️ Planning by date added** (1.8): a panel on the My Lists page. Pick This week, This month, This year, Over a year ago or All, sort newest or oldest first, and your Planning shows from that range show up with when you added them. Click one to open it.
 - **🔔 German dub alerts**: when the German dub of a show on your Watching, Planning, Paused or Rewatching list gets new episodes, GIGA tells you (system notification + toast) and lists it under **New** in the G menu. GIGA downloads fresh German data from `data/german.json` in this repo once a day; that file is refreshed from AniWorld by `tools/refresh_german.mjs`.
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
@@ -35,6 +36,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
+- 1.7.2 (before Planning by date added): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.7.2.json`
 - 1.6.1 (before Sequel alerts): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.6.1.json`
 - 1.5.2 (before all 1.6 features): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.json`
 
