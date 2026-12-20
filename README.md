@@ -8,14 +8,34 @@ Seanime plugin with quality-of-life upgrades for the whole interface. Everything
 - **Surprise me**: opens a random anime from your Planning list (or from any list).
 - **Smoother browsing**: cards lift slightly on hover, slimmer scrollbars.
 
-Permissions: **storage** (remembers your settings), **anilist** (reads your lists for Surprise me) and network access to **raw.githubusercontent.com** (downloads the MyDubList lists).
+New in 1.6 (each has its own switch in the G menu):
+
+- **✨ Pick for me**: a button in the torrent chip bar that highlights the best result for you and moves it to the top: cached first, then Remux/Blu-ray, then your audio (German, English dub or no preference), then SeaDex best, then 1080p.
+- **Remembered chips**: the chips you use are remembered per anime. **Set as default** in the chip bar saves the current chips for every anime you haven't set chips for.
+- **🇩🇪 Ready in German**: a list in the G menu of your Planning and Paused shows whose German dub is complete.
+- **Watch order panel**: on each anime page, the previous and next seasons, movies, OVAs and side stories, with your list status, a German flag when dubbed and **+ Planning** to add one in one click.
+- **Hide Completed & Dropped** in Discover and Search, so only new things show up.
+- **Airing countdown** on cards of shows you're watching or planning: "Ep 7 · 2d 4h".
+- **🔔 German dub alerts**: when the German dub of a show on your Watching, Planning, Paused or Rewatching list gets new episodes, GIGA tells you (system notification + toast) and lists it under **New** in the G menu. GIGA downloads fresh German data from `data/german.json` in this repo once a day; that file is refreshed from AniWorld by `tools/refresh_german.mjs`.
+
+Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
 
 Dub data: [MyDubList](https://github.com/Joelis57/MyDubList) by Joelis57, licensed CC BY 4.0.
 
-The German data comes from snapshots of AniWorld and aniSearch (December 2026) and is built into the plugin.
+The German data comes from snapshots of AniWorld and aniSearch (December 2026), built into the plugin and updated from `data/german.json`.
 
 Install in Seanime with this manifest URL:
 
 ```
 https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 ```
+
+## Going back to 1.5.2
+
+Don't like the 1.6 features? First try switching the ones you don't want off in the G menu. To go back to 1.5.2 completely, uninstall GIGA in Seanime and install this manifest URL instead:
+
+```
+https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.json
+```
+
+It stays on 1.5.2 and won't update itself to 1.6. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
