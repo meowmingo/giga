@@ -71,6 +71,10 @@ function init() {
             .giga-plan-card img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:.5rem; background:#1a1a1f; }
             .giga-plan-card b { font-size:.78rem; font-weight:600; line-height:1.2; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
             .giga-plan-card i { font-style:normal; font-size:.7rem; color:rgba(255,255,255,.5); }
+            .giga-plan-de { display:inline-flex; align-items:center; gap:.3rem; width:fit-content; font-size:.68rem; font-weight:650; color:#FFCE00;
+                background:#0b0b0b; border:1px solid rgba(255,206,0,.45); border-radius:999px; padding:.15rem .45rem; line-height:1; }
+            .giga-plan-de.en { color:#fff; background:#be123c; border-color:transparent; }
+            .giga-plan-de.none { color:rgba(255,255,255,.4); background:transparent; border-color:rgba(255,255,255,.1); font-weight:500; }
             .giga-plan-pager { display:flex; align-items:center; gap:.5rem; }
             .giga-air { position:absolute; left:.4rem; bottom:.55rem; z-index:10; display:inline-flex; align-items:center; gap:.3rem; pointer-events:none;
                 background:rgba(10,10,14,.82); color:#e9e7ff; border:1px solid rgba(124,58,237,.55); border-radius:999px; padding:.2rem .5rem;
@@ -1021,7 +1025,28 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             { key: "all", label: "All", min: -1, max: Infinity },
         ]
         const PLAN_PAGE = 30
-        let planRange = "off", planSort = "new", planPage = 0
+        let planRange = "off", planSort = "new", planPage = 0, planGerman = false, planEnglish = false
+
+        // English dubs for the panel (MyDubList, normal confidence), loaded once when the panel is first used
+        const engIds = new Set()
+        let engState = "idle"
+        async function loadEnglishDubs() {
+            if (engState !== "idle") return
+            engState = "loading"
+            try {
+                const base = "https://raw.githubusercontent.com/Joelis57/MyDubList/refs/heads/main/dubs/"
+                const [listRes, mapRes] = await Promise.all([ctx.fetch(base + "confidence/normal/dubbed_english.json"), ctx.fetch(base + "mappings/mappings_anilist.jsonl")])
+                if (listRes.status !== 200 || mapRes.status !== 200) throw new Error("download failed")
+                const mal = new Set(((await listRes.json()) || {}).dubbed || [])
+                for (const line of (await mapRes.text()).split("\n")) {
+                    if (!line) continue
+                    try { const m = JSON.parse(line); if (mal.has(m.mal_id) && m.anilist_id) engIds.add(String(m.anilist_id)) } catch (e) { }
+                }
+                engState = "ready"
+            } catch (e) { engState = "idle"; console.error("GIGA English dubs: " + e) }
+            renderPlanPanel()
+        }
+        function hasEnglishDub(id) { return engIds.has(String(id)) || (dub.lang === "english" && dubReady && dubIds.has(String(id))) }
         function planList() {
             const r = PLAN_RANGES.find(x => x.key === planRange)
             const out = []
@@ -1032,7 +1057,11 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                 const t = listAdded[id] || 0
                 const age = t ? (now - t) / 86400 : -1
                 if (planRange !== "all" && (age < r.min || age >= r.max)) continue
-                out.push({ id, t, m: listMedia[id] })
+                const de = germanInfo(id)
+                const en = hasEnglishDub(id)
+                if (planGerman && !(de && de.kind === "dub")) continue
+                if (planEnglish && !en) continue
+                out.push({ id, t, m: listMedia[id] || { id }, de, en })
             }
             out.sort((a, b) => planSort === "new" ? b.t - a.t : (a.t || 9e12) - (b.t || 9e12))
             return out
@@ -1087,6 +1116,15 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                     const sep = await ctx.dom.createElement("span"); sep.setAttribute("class", "giga-plan-sep"); head.append(sep)
                     await chip("Newest first", planSort === "new", () => { planSort = "new"; planPage = 0; renderPlanPanel() }, "#3f3f46")
                     await chip("Oldest first", planSort === "old", () => { planSort = "old"; planPage = 0; renderPlanPanel() }, "#3f3f46")
+                    const sep2 = await ctx.dom.createElement("span"); sep2.setAttribute("class", "giga-plan-sep"); head.append(sep2)
+                    const de = await ctx.dom.createElement("span")
+                    de.setAttribute("class", "giga-chip" + (planGerman ? " on" : ""))
+                    if (planGerman) de.setCssText("background:#0b0b0b;color:#FFCE00;border-color:rgba(255,206,0,.55)")
+                    de.setInnerHTML(FLAG + "<span>German dub only</span>")
+                    if (engState === "idle" && dub.lang !== "english") loadEnglishDubs()
+                    de.addEventListener("click", () => { planGerman = !planGerman; planPage = 0; renderPlanPanel() })
+                    head.append(de)
+                    await chip("🎙️ English dub only", planEnglish, () => { planEnglish = !planEnglish; planPage = 0; renderPlanPanel() }, "#be123c")
                 }
                 if (planRange !== "off") {
                     const list = planList()
@@ -1094,7 +1132,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                     if (planPage >= pages) planPage = pages - 1
                     const info = await ctx.dom.createElement("div")
                     info.setAttribute("class", "giga-plan-n")
-                    info.setInnerHTML(!listLoaded ? "Loading your lists…" : list.length + " show" + (list.length === 1 ? "" : "s") + " in Planning" + (pages > 1 ? " · page " + (planPage + 1) + " of " + pages : ""))
+                    info.setInnerHTML(!listLoaded ? "Loading your lists…" : list.length + " show" + (list.length === 1 ? "" : "s") + " in Planning" + (planGerman && planEnglish ? " with German and English dubs" : planGerman ? " with a German dub" : planEnglish ? " with an English dub" : "") + (pages > 1 ? " · page " + (planPage + 1) + " of " + pages : ""))
                     parts.push(info)
                     const grid = await ctx.dom.createElement("div")
                     grid.setAttribute("class", "giga-plan-grid")
@@ -1102,7 +1140,14 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                         const card = await ctx.dom.createElement("div")
                         card.setAttribute("class", "giga-plan-card")
                         const img = (it.m && it.m.coverImage && (it.m.coverImage.large || it.m.coverImage.medium)) || ""
-                        card.setInnerHTML('<img src="' + esc(img) + '" alt="" loading="lazy"><b>' + esc(titleOf(it.m)) + "</b><i>" + esc(fmtAdded(it.t)) + "</i>")
+                        const d = it.de
+                        const deLine = d && d.kind === "dub"
+                            ? '<span class="giga-plan-de" title="' + esc(d.tip) + '">' + FLAG + MIC.replace('width="13" height="13"', 'width="11" height="11"') + "<span>" +
+                              (d.source === "aniSearch" ? "German dub" : d.complete ? "German dub · complete" : "German dub · " + d.dub + "/" + d.total) + "</span></span>"
+                            : '<span class="giga-plan-de none">No German dub known</span>'
+                        const enLine = it.en ? '<span class="giga-plan-de en">' + MIC.replace('width="13" height="13"', 'width="11" height="11"') + "<span>English dub</span></span>"
+                            : engState === "ready" || (dub.lang === "english" && dubReady) ? '<span class="giga-plan-de none">No English dub known</span>' : ""
+                        card.setInnerHTML('<img src="' + esc(img) + '" alt="" loading="lazy"><b>' + esc(titleOf(it.m)) + "</b><i>" + esc(fmtAdded(it.t)) + "</i>" + deLine + enLine)
                         card.addEventListener("click", () => ctx.screen.navigateTo("/entry", { id: String(it.id) }))
                         grid.append(card)
                     }
