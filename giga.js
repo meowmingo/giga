@@ -1360,6 +1360,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             { key: "half", label: "Halfway" },
             { key: "started", label: "Just started" },
             { key: "airing", label: "Airing / New" },
+            { key: "longrun", label: "Long runners" },
             { key: "all", label: "All" },
         ]
         // Real season boundaries: AniList lists split seasons as separate entries (Durarara!!×2 Shou / Ten / Ketsu,
@@ -1502,7 +1503,11 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             // Just started: 3 or fewer episodes in, or under 20% of the season. Halfway: everything between.
             const nearlyDone = sLeft >= 0 && (sLeft <= 4 || (sPct >= 0.6 && sLeft <= 26))
             const justStarted = sPos <= 3 || sPct < 0.2
-            const group = airing ? "airing" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : justStarted ? "started" : "half"
+            // Long runners (Black Clover, My Hero Academia, Gintama...): 100+ episodes out in total, or 5+ seasons
+            const outTotal = Math.max(wholeTotal, seasonTotal, avail)
+            const shortEps = String(m.format || "").toUpperCase() === "TV_SHORT"   // e.g. Saiki K.: 120 five-minute shorts
+            const longRunner = (!shortEps && outTotal >= 100) || seasons >= 5
+            const group = longRunner ? "longrun" : airing ? "airing" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : justStarted ? "started" : "half"
             // Episodes until the show is done (this season + later seasons that are already out)
             const toFinish = (sLeft >= 0 ? sLeft : Math.max(0, avail - prog)) + afterEps
             const base = long && wholeTotal > 0 ? wholeDone / wholeTotal : sPct
