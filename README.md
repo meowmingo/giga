@@ -14,7 +14,7 @@ New in 1.6 (each has its own switch in the G menu):
 - **Remembered chips**: the chips you use are remembered per anime. **Set as default** in the chip bar saves the current chips for every anime you haven't set chips for.
 - **🇩🇪 Ready in German**: a list in the G menu of your Planning and Paused shows whose German dub is complete.
 - **Watch order panel**: on each anime page, the previous and next seasons, movies, OVAs and side stories, with your list status, a German flag when dubbed and **+ Planning** to add one in one click.
-- **Hide Completed & Dropped** in Discover and Search, so only new things show up.
+- **Hide Completed & Dropped** in Discover, so only new things show up (searching by name always shows everything).
 - **Airing countdown** on cards of shows you're watching or planning: "Ep 7 · 2d 4h".
 - **➡️ Sequel alerts** (1.7): when a show on your list moves to Completed and it has a sequel that isn't on your lists, GIGA tells you (toast + system notification, with a 🇩🇪 note when the sequel has a German dub) and keeps it under **Sequels** in the G menu with **+ Planning**, **Open** and **Dismiss**.
 - **🔔 German dub alerts**: when the German dub of a show on your Watching, Planning, Paused or Rewatching list gets new episodes, GIGA tells you (system notification + toast) and lists it under **New** in the G menu. GIGA downloads fresh German data from `data/german.json` in this repo once a day; that file is refreshed from AniWorld by `tools/refresh_german.mjs`.

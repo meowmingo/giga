@@ -79,8 +79,8 @@ function init() {
                 if (!styleAttached) { body.append(styleEl); styleAttached = true }
                 if (prefs.polish) body.setAttribute("data-giga-polish", "true")
                 else body.removeAttribute("data-giga-polish")
-                // Hide Completed / Dropped only on Discover and Search
-                const browse = currentPath.startsWith("/discover") || currentPath.startsWith("/search")
+                // Hide Completed / Dropped only on Discover: a search by name should show everything
+                const browse = currentPath.startsWith("/discover")
                 if (prefs.hideSeen && browse) body.setAttribute("data-giga-hideseen", "true")
                 else body.removeAttribute("data-giga-hideseen")
             } catch (e) { console.error("GIGA style: " + e) }
@@ -1116,7 +1116,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             tray.switch("Remember chips per anime", { fieldRef: fRemember }),
             heading("Browsing"),
             tray.switch("Watch order panel on anime pages", { fieldRef: fOrder }),
-            tray.switch("Hide Completed & Dropped in Discover/Search", { fieldRef: fHideSeen }),
+            tray.switch("Hide Completed & Dropped in Discover", { fieldRef: fHideSeen }),
             tray.switch("Airing countdown on cards", { fieldRef: fCountdown }),
             tray.switch("Ready in German list", { fieldRef: fReady }),
             tray.switch("German dub alerts", { fieldRef: fAlerts }),
