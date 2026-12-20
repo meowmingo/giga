@@ -689,6 +689,64 @@ render();})();</script></body></html>`
             }
         }
 
+        // ---------------------------------------------------------------- AniList lookups (rate limited, remembered)
+        // Every relations lookup GIGA makes goes through one queue: at most one request every 2.5 s,
+        // and a one-minute pause when AniList says "too many requests". Answers are kept for 30 days.
+        const AL_GAP = 2500, AL_PAUSE = 65000, REL_DAYS = 30
+        let alNext = 0, alChain = Promise.resolve()
+        let relFull = {}
+        try { relFull = $storage.get("giga.relFull") || {} } catch (e) { }
+        let relFullTimer = null
+        function saveRelFull() { if (relFullTimer) return; relFullTimer = ctx.setTimeout(() => { relFullTimer = null; try { $storage.set("giga.relFull", relFull) } catch (e) { } }, 3000) }
+        const sleep = (ms) => new Promise(r => ctx.setTimeout(r, ms))
+        function alDetails(id) {
+            const run = alChain.then(async () => {
+                const wait = alNext - Date.now()
+                if (wait > 0) await sleep(wait)
+                alNext = Date.now() + AL_GAP
+                let det = null, err = null
+                try { det = await $anilist.getAnimeDetails(Number(id)) } catch (e) { err = e }
+                if (err) {
+                    if (/429|too many|rate/i.test(String(err))) { alNext = Date.now() + AL_PAUSE; console.warn("GIGA: AniList rate limit, pausing lookups for a minute") }
+                    throw err
+                }
+                return det
+            })
+            alChain = run.catch(() => { })
+            return run
+        }
+        const relWaiting = {}
+        // Relations of an anime as edges ({relationType, node}), from memory, storage or AniList
+        async function getRelations(id) {
+            id = String(id)
+            if (relCache[id]) return relCache[id]
+            const saved = relFull[id]
+            if (saved && Date.now() - saved.at < REL_DAYS * 86400000) { relCache[id] = saved.e; return saved.e }
+            if (relWaiting[id]) return relWaiting[id]
+            relWaiting[id] = (async () => {
+                let det = null
+                try { det = await alDetails(id) } catch (e) { det = null }
+                delete relWaiting[id]
+                if (!det) return null
+                {
+                    const edges = ((det && det.relations && det.relations.edges) || []).filter(e => e && e.node && e.node.id).map(e => ({
+                        relationType: e.relationType,
+                        node: {
+                            id: e.node.id, type: e.node.type, format: e.node.format, episodes: e.node.episodes, status: e.node.status,
+                            seasonYear: e.node.seasonYear, startDate: e.node.startDate ? { year: e.node.startDate.year } : null,
+                            title: e.node.title ? { userPreferred: e.node.title.userPreferred, english: e.node.title.english, romaji: e.node.title.romaji } : null,
+                            coverImage: e.node.coverImage ? { large: e.node.coverImage.large, medium: e.node.coverImage.medium } : null,
+                        },
+                    }))
+                    relCache[id] = edges
+                    relFull[id] = { at: Date.now(), e: edges }
+                    saveRelFull()
+                    return edges
+                }
+            })()
+            return relWaiting[id]
+        }
+
         // ---------------------------------------------------------------- your AniList lists (for Ready in German, watch order, hiding, countdowns, alerts)
         const listStatus = {}   // AniList id -> CURRENT / PLANNING / COMPLETED / DROPPED / PAUSED / REPEATING
         const listMedia = {}    // AniList id -> media (title, nextAiringEpisode, ...)
@@ -930,12 +988,8 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                 if (!prefs.order || !id || currentPath !== "/entry") { orderPanel.hide(); orderFor = ""; return }
                 if (orderFor === id && !force) return
                 orderFor = id
-                let edges = relCache[id]
-                if (!edges) {
-                    const det = await $anilist.getAnimeDetails(Number(id))
-                    edges = (det && det.relations && det.relations.edges) || []
-                    relCache[id] = edges
-                }
+                const edges = await getRelations(id)
+                if (!edges) { orderFor = ""; return }
                 if (orderFor !== id) return
                 const items = []
                 for (const e of edges) {
@@ -980,9 +1034,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                 // first run: just remember where everything stands
                 const finished = (!prev || !prefs.sequels) ? [] : Object.keys(nowMap).filter(id => nowMap[id] === "COMPLETED" && prev[id] && prev[id] !== "COMPLETED")
                 for (const id of finished.slice(0, 10)) {
-                    const det = await $anilist.getAnimeDetails(Number(id))
-                    const edges = (det && det.relations && det.relations.edges) || []
-                    relCache[id] = edges
+                    const edges = (await getRelations(id)) || []
                     for (const e of edges) {
                         const n = e && e.node
                         if (!n || !n.id || e.relationType !== "SEQUEL" || (n.type && n.type !== "ANIME")) continue
@@ -1266,11 +1318,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                         items.push({ id, title: titleOf(m), img: coverOf(m), badge: "Ep " + listProgress[id] + total, action: m && m.episodes && listProgress[id] >= m.episodes ? "▶ Back to it" : "▶ Continue · Ep " + (listProgress[id] + 1), meta: (st === "PAUSED" ? "paused · " : st === "REPEATING" ? "rewatching · " : "") + agoText(t) })
                     } else if (st === "COMPLETED") {
                         // A finished season: offer the next one if it isn't finished
-                        let edges = relCache[id]
-                        if (!edges) {
-                            try { const det = await $anilist.getAnimeDetails(Number(id)); edges = (det && det.relations && det.relations.edges) || [] } catch (e) { edges = [] }
-                            relCache[id] = edges
-                        }
+                        const edges = (await getRelations(id)) || []
                         const seq = edges.find(e => e && e.relationType === "SEQUEL" && e.node && e.node.id && String(e.node.id) !== id && (!e.node.type || e.node.type === "ANIME") &&
                             ["TV", "TV_SHORT", "ONA", "OVA", "MOVIE"].indexOf(String(e.node.format || "TV")) !== -1 && listStatus[String(e.node.id)] !== "COMPLETED")
                         if (!seq) continue
@@ -1302,11 +1350,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         // Prequel/sequel neighbours of a series entry: [[type, id, format, episodes, status]]
         async function seriesNeighbours(id) {
             if (relStore[id]) return relStore[id]
-            let edges = relCache[id]
-            if (!edges) {
-                try { const det = await $anilist.getAnimeDetails(Number(id)); edges = (det && det.relations && det.relations.edges) || [] } catch (e) { return null }
-                relCache[id] = edges
-            }
+            const edges = await getRelations(id)
+            if (!edges) return null
             const out = []
             for (const e of edges) {
                 const n = e && e.node
@@ -1380,7 +1425,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             // Long shows: "almost done" means about a season (13 episodes) left, not just a high percentage
             const almost = (left > 0 && left <= 3) || (long ? left <= 13 || (base >= 0.9 && left <= 26) : base >= 0.75)
             const group = caught ? "caught" : almost ? "almost" : base >= 0.25 ? "half" : "started"
-            checkInfo[id] = { id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
+            checkInfo[id] = { incomplete: !chain, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
         }
         let checkComputing = false
         async function computeAllChecks() {
@@ -1389,9 +1434,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             try {
                 const ids = Object.keys(listStatus).filter(id => ["CURRENT", "REPEATING", "PAUSED"].indexOf(listStatus[id]) !== -1)
                 for (const id of ids) {
-                    if (checkInfo[id] && checkInfo[id].prog === (listProgress[id] || 0)) continue
+                    if (checkInfo[id] && !checkInfo[id].incomplete && checkInfo[id].prog === (listProgress[id] || 0)) continue
                     await computeCheck(id)
-                    if (!relStore[id]) await new Promise(r => ctx.setTimeout(r, 400)) // gentle on AniList for new shows
                 }
                 for (const id in checkInfo) if (ids.indexOf(id) === -1) delete checkInfo[id]
             } catch (e) { console.error("GIGA checklist: " + e) }
