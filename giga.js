@@ -1498,11 +1498,11 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const caught = airing && avail > 0 && prog >= avail
             const sPct = sTot > 0 ? Math.min(1, sPos / sTot) : avail > 0 ? Math.min(1, prog / avail) : 0
             const sLeft = sTot > 0 ? Math.max(0, sTot - sPos) : -1
-            // Thirds: 2/3 watched (or 4 or fewer left) = nearly done; 1/3 to 2/3 = halfway; under 1/3 = just started.
-            // Very long seasons need 26 or fewer left to count as nearly done.
-            const nearlyDone = sLeft >= 0 && (sLeft <= 4 || (sPct >= 2 / 3 && sLeft <= 26))
-            // Shows still airing get their own group, so the others only hold things you can finish now
-            const group = airing ? "airing" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : sPct >= 1 / 3 ? "half" : "started"
+            // Nearly done: 60%+ of the season watched (15 of 24, 8 of 12) or 4 or fewer left. Very long seasons need 26 or fewer left.
+            // Just started: 3 or fewer episodes in, or under 20% of the season. Halfway: everything between.
+            const nearlyDone = sLeft >= 0 && (sLeft <= 4 || (sPct >= 0.6 && sLeft <= 26))
+            const justStarted = sPos <= 3 || sPct < 0.2
+            const group = airing ? "airing" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : justStarted ? "started" : "half"
             // Episodes until the show is done (this season + later seasons that are already out)
             const toFinish = (sLeft >= 0 ? sLeft : Math.max(0, avail - prog)) + afterEps
             const base = long && wholeTotal > 0 ? wholeDone / wholeTotal : sPct
