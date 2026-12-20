@@ -1313,9 +1313,9 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         // Season relations are looked up once per show and remembered.
         const SERIES_FORMATS = ["TV", "TV_SHORT", "ONA"]
         let relStore = {}
-        try { relStore = $storage.get("giga.rel3") || {} } catch (e) { }
+        try { relStore = $storage.get("giga.rel4") || {} } catch (e) { }
         let relSaveTimer = null
-        function saveRel() { if (relSaveTimer) return; relSaveTimer = ctx.setTimeout(() => { relSaveTimer = null; try { $storage.set("giga.rel3", relStore) } catch (e) { } }, 3000) }
+        function saveRel() { if (relSaveTimer) return; relSaveTimer = ctx.setTimeout(() => { relSaveTimer = null; try { $storage.set("giga.rel4", relStore) } catch (e) { } }, 3000) }
         // Prequel/sequel neighbours of a series entry: [[type, id, format, episodes, status]]
         async function seriesNeighbours(id) {
             if (relStore[id]) return relStore[id]
@@ -1326,7 +1326,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                 const n = e && e.node
                 if (!n || !n.id || (e.relationType !== "SEQUEL" && e.relationType !== "PREQUEL") || (n.type && n.type !== "ANIME")) continue
                 if (SERIES_FORMATS.indexOf(String(n.format || "")) === -1) continue
-                out.push([e.relationType, String(n.id), String(n.format || ""), Number(n.episodes || 0), String(n.status || "")])
+                out.push([e.relationType, String(n.id), String(n.format || ""), Number(n.episodes || 0), String(n.status || ""), (n.title && (n.title.romaji || n.title.english || n.title.userPreferred)) || ""])
             }
             relStore[id] = out
             saveRel()
@@ -1361,6 +1361,37 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             { key: "caught", label: "Caught up (airing)" },
             { key: "all", label: "All" },
         ]
+        // Real season boundaries: AniList lists split seasons as separate entries (Durarara!!×2 Shou / Ten / Ketsu,
+        // "Part 2", "2nd Cour"). AniWorld groups them the way the season was released, so GIGA uses
+        // AniWorld's season layout (tools/mapping.json in the GIGA repo) and, for shows AniWorld doesn't
+        // have, merges entries whose names only differ by "Part N" / "Cour N" / "Nth Cour".
+        let awMap = {}
+        try { const c = $storage.get("giga.awmap"); if (c && c.map) awMap = c.map } catch (e) { }
+        async function loadAwMap() {
+            try {
+                const c = $storage.get("giga.awmap")
+                if (c && c.map && Date.now() - (c.at || 0) < 86400000) return
+                const res = await ctx.fetch("https://raw.githubusercontent.com/meowmingo/GIGA/main/tools/mapping.json?t=" + Math.floor(Date.now() / 3600000))
+                if (res.status !== 200) throw new Error("HTTP " + res.status)
+                const map = await res.json()
+                if (map && typeof map === "object") {
+                    awMap = map
+                    try { $storage.set("giga.awmap", { at: Date.now(), map }) } catch (e) { }
+                    for (const k in checkInfo) checkInfo[k].incomplete = true   // regroup with the new layout
+                }
+            } catch (e) { console.error("GIGA season layout: " + e) }
+        }
+        function awSeasonKey(id) {
+            const spec = awMap[String(id)]
+            if (!spec) return ""
+            const p = spec.split("|"), o = {}
+            for (const x of p.slice(1)) { const i = x.indexOf(":"); if (i > 0) o[x.slice(0, i)] = x.slice(i + 1) }
+            if (o.movie) return ""
+            return p[0] + ":" + (o.seasons || o.season || "1")
+        }
+        const PART_RE = /\s*[:\-–]?\s*(?:part|cour)\s*\d+\b|\s*\d+(?:st|nd|rd|th)\s*cour\b|\s*(?:shou|ten|ketsu)\s*$/gi
+        function partBase(t) { return String(t || "").toLowerCase().replace(PART_RE, "").replace(/[^a-z0-9×]+/g, " ").trim() }
+
         let checkDe = false, checkEn = false   // dub filters, shared by the G menu and My Lists
         function yearOf(m) { return (m && ((m.startDate && m.startDate.year) || m.seasonYear)) || "" }
         function seasonLabel(x) {
@@ -1408,16 +1439,35 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const avail = aired(m)
             const chain = await seasonChain(id)
             let long = false, wholeDone = prog, wholeTotal = seasonTotal, seasonNo = 1, seasons = 1, unknown = !seasonTotal, afterEps = 0, afterSeasons = 0
+            let sOff = 0, sLen = seasonTotal, partNo = 1, parts = 1
             if (chain) {
-                seasons = chain.before.length + 1 + chain.after.length
-                seasonNo = chain.before.length + 1
-                if (seasons > 1) {
-                    long = true
-                    wholeDone = chain.before.reduce((a, x) => a + x[3], 0) + prog
-                    wholeTotal = chain.before.reduce((a, x) => a + x[3], 0) + seasonTotal + chain.after.reduce((a, x) => a + x[3], 0)
-                    if (chain.before.some(x => !x[3]) || chain.after.some(x => !x[3])) unknown = true
-                    afterSeasons = chain.after.length
-                    afterEps = chain.after.reduce((a, x) => a + x[3], 0)
+                // every entry of the show, oldest first, grouped into real seasons
+                const all = chain.before.map(x => ({ id: x[1], eps: x[3], title: x[5] || "" }))
+                    .concat([{ id: String(id), eps: seasonTotal, title: (m.title && (m.title.romaji || m.title.english || m.title.userPreferred)) || "", me: true }])
+                    .concat(chain.after.map(x => ({ id: x[1], eps: x[3], title: x[5] || "" })))
+                for (let i = 0; i < all.length; i++) {
+                    let k = awSeasonKey(all[i].id)
+                    if (!k && i > 0 && partBase(all[i].title) && partBase(all[i].title) === partBase(all[i - 1].title)) k = all[i - 1].key
+                    all[i].key = k || "entry" + i
+                }
+                const keys = []
+                for (const e of all) if (keys.indexOf(e.key) === -1) keys.push(e.key)
+                const me = all.find(e => e.me)
+                const myParts = all.filter(e => e.key === me.key)
+                seasons = keys.length
+                seasonNo = keys.indexOf(me.key) + 1
+                parts = myParts.length
+                partNo = myParts.indexOf(me) + 1
+                sOff = myParts.slice(0, partNo - 1).reduce((a, e) => a + e.eps, 0)
+                sLen = myParts.every(e => e.eps) ? myParts.reduce((a, e) => a + e.eps, 0) : 0
+                const later = all.slice(all.indexOf(me) + 1).filter(e => e.key !== me.key)
+                afterSeasons = keys.length - seasonNo
+                afterEps = later.reduce((a, e) => a + e.eps, 0)
+                if (all.length > 1) {
+                    long = seasons > 1 || all.reduce((a, e) => a + e.eps, 0) >= 50
+                    wholeDone = all.slice(0, all.indexOf(me)).reduce((a, e) => a + e.eps, 0) + prog
+                    wholeTotal = all.reduce((a, e) => a + e.eps, 0)
+                    if (all.some(e => !e.eps && !e.me)) unknown = true
                 }
             }
             if (!long && (seasonTotal >= 50 || (!seasonTotal && avail >= 50))) long = true
@@ -1427,7 +1477,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             // Long shows: "almost done" means about a season (13 episodes) left, not just a high percentage
             const almost = (left > 0 && left <= 3) || (long ? left <= 13 || (base >= 0.9 && left <= 26) : base >= 0.75)
             const group = caught ? "caught" : almost ? "almost" : base >= 0.25 ? "half" : "started"
-            checkInfo[id] = { incomplete: !chain, afterSeasons, afterEps, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
+            checkInfo[id] = { incomplete: !chain, afterSeasons, afterEps, sOff, sLen, partNo, parts, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
         }
         let checkComputing = false
         async function computeAllChecks() {
@@ -1457,8 +1507,12 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         // Where you left off, in words: "Ep 9 / 12 in S2 · 3 left · then 2 more seasons (24 eps)"
         function leftOff(x) {
             const inS = x.seasons > 1 ? " in S" + x.seasonNo : ""
-            const ep = "Ep " + x.prog + (x.seasonTotal ? " / " + x.seasonTotal : x.avail ? " / " + x.avail + " aired" : "") + inS
-            const sLeft = x.seasonTotal ? x.seasonTotal - x.prog : x.avail ? x.avail - x.prog : 0
+            const partTxt = x.parts > 1 ? " (part " + x.partNo + " of " + x.parts + ")" : ""
+            const useSeason = x.parts > 1 && x.sLen > 0
+            const pos = useSeason ? x.sOff + x.prog : x.prog
+            const tot = useSeason ? x.sLen : x.seasonTotal
+            const ep = "Ep " + pos + (tot ? " / " + tot : x.avail ? " / " + x.avail + " aired" : "") + inS + partTxt
+            const sLeft = tot ? tot - pos : x.avail ? x.avail - x.prog : 0
             let out = ep + (x.group === "caught" ? " · caught up" : sLeft > 0 ? " · " + sLeft + " left" : x.seasonTotal ? " · season done" : "")
             if (x.afterSeasons > 0) out += " · then " + x.afterSeasons + " more season" + (x.afterSeasons === 1 ? "" : "s") + (x.afterEps ? " (" + x.afterEps + " eps)" : "")
             else if (x.seasons > 1) out += " · last season"
@@ -1805,6 +1859,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             ctx.dom.observe("[data-torrent-preview-item]", () => { if (prefs.filters) applyFilters() })
             ctx.dom.observe("[data-media-entry-card-container]", (cards) => markCards(cards))
             ctx.dom.observe("[data-anilist-collection-lists-search-options-stack]", (els) => { for (const a of els) ensureCheckPanel(a) })
+            loadAwMap()
             loadLists(false)
             loadGermanData()
             // Cards already on screen when the plugin starts
