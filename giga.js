@@ -696,9 +696,9 @@ render();})();</script></body></html>`
         const AL_GAP = 4000, AL_PAUSE = 65000, REL_DAYS = 30
         let alNext = 0, alChain = Promise.resolve()
         let relFull = {}
-        try { relFull = $storage.get("giga.relFull2") || {} } catch (e) { }
+        try { relFull = $storage.get("giga.relFull3") || {} } catch (e) { }
         let relFullTimer = null
-        function saveRelFull() { if (relFullTimer) return; relFullTimer = ctx.setTimeout(() => { relFullTimer = null; try { $storage.set("giga.relFull2", relFull) } catch (e) { } }, 3000) }
+        function saveRelFull() { if (relFullTimer) return; relFullTimer = ctx.setTimeout(() => { relFullTimer = null; try { $storage.set("giga.relFull3", relFull) } catch (e) { } }, 3000) }
         const sleep = (ms) => new Promise(r => ctx.setTimeout(r, ms))
         function alDetails(id) {
             const run = alChain.then(async () => {
@@ -728,18 +728,30 @@ render();})();</script></body></html>`
                 let det = null
                 try { det = await alDetails(id) } catch (e) { det = null }
                 delete relWaiting[id]
-                // Only remember real answers: a rate-limited or failed lookup has no relations block
-                if (!det || !det.relations || !Array.isArray(det.relations.edges)) return null
+                // Only remember real answers: a rate-limited or failed lookup has no relations block.
+                // Seanime passes AniList values (relation type, format, status...) as Go values, not
+                // plain JS strings, so everything is converted here before anything compares it.
+                const rel = det && det.relations
+                const raw = rel && rel.edges
+                if (!raw || typeof raw.length !== "number") return null
                 {
-                    const edges = ((det && det.relations && det.relations.edges) || []).filter(e => e && e.node && e.node.id).map(e => ({
-                        relationType: e.relationType,
-                        node: {
-                            id: e.node.id, type: e.node.type, format: e.node.format, episodes: e.node.episodes, status: e.node.status,
-                            seasonYear: e.node.seasonYear, startDate: e.node.startDate ? { year: e.node.startDate.year } : null,
-                            title: e.node.title ? { userPreferred: e.node.title.userPreferred, english: e.node.title.english, romaji: e.node.title.romaji } : null,
-                            coverImage: e.node.coverImage ? { large: e.node.coverImage.large, medium: e.node.coverImage.medium } : null,
-                        },
-                    }))
+                    const str = (v) => (v === null || v === undefined ? "" : String(v))
+                    const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0 }
+                    const edges = []
+                    for (let i = 0; i < raw.length; i++) {
+                        const e = raw[i], n = e && e.node
+                        if (!n || !n.id) continue
+                        const t = n.title, c = n.coverImage, sd = n.startDate
+                        edges.push({
+                            relationType: str(e.relationType).toUpperCase(),
+                            node: {
+                                id: num(n.id), type: str(n.type).toUpperCase(), format: str(n.format).toUpperCase(), episodes: num(n.episodes),
+                                status: str(n.status).toUpperCase(), seasonYear: num(n.seasonYear), startDate: sd ? { year: num(sd.year) } : null,
+                                title: t ? { userPreferred: str(t.userPreferred), english: str(t.english), romaji: str(t.romaji) } : null,
+                                coverImage: c ? { large: str(c.large), medium: str(c.medium) } : null,
+                            },
+                        })
+                    }
                     relCache[id] = edges
                     relFull[id] = { at: Date.now(), e: edges }
                     saveRelFull()
@@ -1215,9 +1227,9 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         // Season relations are looked up once per show and remembered.
         const SERIES_FORMATS = ["TV", "TV_SHORT", "ONA"]
         let relStore = {}
-        try { relStore = $storage.get("giga.rel2") || {} } catch (e) { }
+        try { relStore = $storage.get("giga.rel3") || {} } catch (e) { }
         let relSaveTimer = null
-        function saveRel() { if (relSaveTimer) return; relSaveTimer = ctx.setTimeout(() => { relSaveTimer = null; try { $storage.set("giga.rel2", relStore) } catch (e) { } }, 3000) }
+        function saveRel() { if (relSaveTimer) return; relSaveTimer = ctx.setTimeout(() => { relSaveTimer = null; try { $storage.set("giga.rel3", relStore) } catch (e) { } }, 3000) }
         // Prequel/sequel neighbours of a series entry: [[type, id, format, episodes, status]]
         async function seriesNeighbours(id) {
             if (relStore[id]) return relStore[id]
@@ -1267,7 +1279,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         function yearOf(m) { return (m && ((m.startDate && m.startDate.year) || m.seasonYear)) || "" }
         function seasonLabel(x) {
             const y = yearOf(x.m)
-            return (x.seasons > 1 ? x.seasons + " seasons · on S" + x.seasonNo : x.long ? "One season · 50+ eps" : "One season") + (y ? " · " + y : "")
+            return (x.seasons > 1 ? "Season " + x.seasonNo + " of " + x.seasons : x.long ? "One season · 50+ eps" : "One season") + (y ? " · " + y : "")
         }
         function dubOk(x) { return (!checkDe || isGermanDub(x.id)) && (!checkEn || hasEnglishDub(x.id)) }
         function isGermanDub(id) { const d = germanInfo(id); return !!(d && d.kind === "dub") }
@@ -1293,17 +1305,18 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         const checkInfo = {}   // id -> computed progress (filled as season chains come in)
 
         function aired(m) {
-            if (m && m.episodes) return m.episodes
+            const eps = Number(m && m.episodes) || 0
+            if (eps) return eps
             const n = m && (m.nextAiringEpisode || m.NextAiringEpisode)
-            return n && n.episode ? n.episode - 1 : 0
+            return n && Number(n.episode) ? Number(n.episode) - 1 : 0
         }
         async function computeCheck(id) {
             const m = listMedia[id] || { id }
             const prog = listProgress[id] || 0
-            const seasonTotal = m.episodes || 0
+            const seasonTotal = Number(m.episodes) || 0
             const avail = aired(m)
             const chain = await seasonChain(id)
-            let long = false, wholeDone = prog, wholeTotal = seasonTotal, seasonNo = 1, seasons = 1, unknown = !seasonTotal
+            let long = false, wholeDone = prog, wholeTotal = seasonTotal, seasonNo = 1, seasons = 1, unknown = !seasonTotal, afterEps = 0, afterSeasons = 0
             if (chain) {
                 seasons = chain.before.length + 1 + chain.after.length
                 seasonNo = chain.before.length + 1
@@ -1312,6 +1325,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                     wholeDone = chain.before.reduce((a, x) => a + x[3], 0) + prog
                     wholeTotal = chain.before.reduce((a, x) => a + x[3], 0) + seasonTotal + chain.after.reduce((a, x) => a + x[3], 0)
                     if (chain.before.some(x => !x[3]) || chain.after.some(x => !x[3])) unknown = true
+                    afterSeasons = chain.after.length
+                    afterEps = chain.after.reduce((a, x) => a + x[3], 0)
                 }
             }
             if (!long && (seasonTotal >= 50 || (!seasonTotal && avail >= 50))) long = true
@@ -1321,7 +1336,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             // Long shows: "almost done" means about a season (13 episodes) left, not just a high percentage
             const almost = (left > 0 && left <= 3) || (long ? left <= 13 || (base >= 0.9 && left <= 26) : base >= 0.75)
             const group = caught ? "caught" : almost ? "almost" : base >= 0.25 ? "half" : "started"
-            checkInfo[id] = { incomplete: !chain, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
+            checkInfo[id] = { incomplete: !chain, afterSeasons, afterEps, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
         }
         let checkComputing = false
         async function computeAllChecks() {
@@ -1345,14 +1360,22 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             list.sort((a, b) => group === "started" ? a.pct - b.pct : b.pct - a.pct)
             return list
         }
+        // Where you left off, in words: "Ep 9 / 12 in S2 · 3 left · then 2 more seasons (24 eps)"
+        function leftOff(x) {
+            const inS = x.seasons > 1 ? " in S" + x.seasonNo : ""
+            const ep = "Ep " + x.prog + (x.seasonTotal ? " / " + x.seasonTotal : x.avail ? " / " + x.avail + " aired" : "") + inS
+            const sLeft = x.seasonTotal ? x.seasonTotal - x.prog : x.avail ? x.avail - x.prog : 0
+            let out = ep + (x.group === "caught" ? " · caught up" : sLeft > 0 ? " · " + sLeft + " left" : x.seasonTotal ? " · season done" : "")
+            if (x.afterSeasons > 0) out += " · then " + x.afterSeasons + " more season" + (x.afterSeasons === 1 ? "" : "s") + (x.afterEps ? " (" + x.afterEps + " eps)" : "")
+            else if (x.seasons > 1) out += " · last season"
+            return out
+        }
         function checkLine(x) {
             const pctWhole = Math.round(100 * x.pct)
-            const seasonPart = seasonLabel(x) + " · "
-            const ep = "Ep " + x.prog + (x.seasonTotal ? "/" + x.seasonTotal : x.avail ? "/" + x.avail : "")
-            const left = x.left > 0 && x.group !== "caught" ? " · " + x.left + " left" : x.group === "caught" ? " · caught up" : ""
+            const seasonPart = (x.seasons > 1 ? x.seasons + " seasons · " : "One season · ") + leftOff(x)
             const gd = germanInfo(x.id)
             const dubs = (gd && gd.kind === "dub" ? " · 🇩🇪 " + germanLabel(x.id, gd) : "") + (hasEnglishDub(x.id) ? " · 🇬🇧 English dub" : "")
-            return seasonPart + ep + left + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of show" : "") + dubs
+            return seasonPart + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of the show" : "") + dubs
         }
 
         async function ensureCheckPanel(anchor) {
@@ -1430,8 +1453,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                         const pctWhole = Math.round(100 * x.pct)
                         const seasonPct = x.seasonTotal ? Math.round(100 * x.prog / x.seasonTotal) : x.avail ? Math.round(100 * x.prog / x.avail) : 0
                         const st = listStatus[x.id]
-                        const epLine = "Ep " + x.prog + (x.seasonTotal ? " / " + x.seasonTotal : x.avail ? " / " + x.avail + " aired" : "") +
-                            (x.left > 0 && x.group !== "caught" ? " · " + x.left + " left" + (x.long && x.seasons > 1 ? " in the show" : "") : "")
+                        const epLine = leftOff(x)
                         const tag = '<span class="giga-ck-tag' + (x.long ? " long" : "") + '">' + esc(seasonLabel(x)) + "</span>"
                         const bars = x.long && x.seasons > 1
                             ? '<div class="giga-ck-bar" title="Whole show ' + pctWhole + '%"><i style="width:' + pctWhole + '%"></i></div>' +
