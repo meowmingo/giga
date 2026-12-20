@@ -1271,10 +1271,18 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
         }
         function dubOk(x) { return (!checkDe || isGermanDub(x.id)) && (!checkEn || hasEnglishDub(x.id)) }
         function isGermanDub(id) { const d = germanInfo(id); return !!(d && d.kind === "dub") }
+        // "German dub" for finished shows; how far the dub is for airing shows; the count only when a finished show's dub stopped partway
+        function germanLabel(id, d) {
+            const m = listMedia[id] || {}
+            const airing = String(m.status || "").toUpperCase() === "RELEASING"
+            if (d.source === "aniSearch" || !d.total) return "German dub"
+            if (airing) return "German dub · up to ep " + d.dub
+            return d.dub >= d.total ? "German dub" : "German dub · " + d.dub + " of " + d.total
+        }
         function dubBadges(id) {
             const d = germanInfo(id)
             const de = d && d.kind === "dub"
-                ? '<span class="giga-plan-de" title="' + esc(d.tip) + '">' + FLAG + "<span>" + (d.source === "aniSearch" ? "German dub" : d.complete ? "German dub · complete" : "German dub · " + d.dub + "/" + d.total) + "</span></span>"
+                ? '<span class="giga-plan-de" title="' + esc(d.tip) + '">' + FLAG + "<span>" + germanLabel(id, d) + "</span></span>"
                 : '<span class="giga-plan-de none">No German dub</span>'
             const en = hasEnglishDub(id) ? '<span class="giga-plan-de en">' + FLAG_EN + "<span>English dub</span></span>"
                 : englishKnown() ? '<span class="giga-plan-de none">No English dub</span>' : ""
@@ -1342,7 +1350,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const seasonPart = seasonLabel(x) + " · "
             const ep = "Ep " + x.prog + (x.seasonTotal ? "/" + x.seasonTotal : x.avail ? "/" + x.avail : "")
             const left = x.left > 0 && x.group !== "caught" ? " · " + x.left + " left" : x.group === "caught" ? " · caught up" : ""
-            const dubs = (isGermanDub(x.id) ? " · 🇩🇪 DE dub" : "") + (hasEnglishDub(x.id) ? " · 🇬🇧 EN dub" : "")
+            const gd = germanInfo(x.id)
+            const dubs = (gd && gd.kind === "dub" ? " · 🇩🇪 " + germanLabel(x.id, gd) : "") + (hasEnglishDub(x.id) ? " · 🇬🇧 English dub" : "")
             return seasonPart + ep + left + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of show" : "") + dubs
         }
 
