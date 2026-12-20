@@ -716,6 +716,92 @@ render();})();</script></body></html>`
             alChain = run.catch(() => { })
             return run
         }
+        // Batched lookups: one AniList query answers up to 50 shows at once (relations + tags).
+        // Uses the same queue and pause as above; Seanime's own AniList rate guard applies too.
+        const BATCH_Q = `query ($ids: [Int]) { Page(perPage: 50) { media(id_in: $ids, type: ANIME) { id
+            tags { name rank }
+            relations { edges { relationType(version: 2) node { id type format episodes status seasonYear startDate { year }
+                title { userPreferred english romaji } coverImage { large medium } } } } } } }`
+        let tagStore = {}
+        try { tagStore = $storage.get("giga.tags") || {} } catch (e) { }
+        let tagTimer = null
+        function saveTags() { if (tagTimer) return; tagTimer = ctx.setTimeout(() => { tagTimer = null; try { $storage.set("giga.tags", tagStore) } catch (e) { } }, 3000) }
+        function alBatch(ids) {
+            const run = alChain.then(async () => {
+                const wait = alNext - Date.now()
+                if (wait > 0) await sleep(wait)
+                alNext = Date.now() + AL_GAP
+                let data = null, err = null
+                try { data = await $anilist.customQuery({ query: BATCH_Q, variables: { ids: ids.map(Number) } }, "") } catch (e) { err = e }
+                if (err) {
+                    if (/429|too many|rate/i.test(String(err))) { alNext = Date.now() + AL_PAUSE; console.warn("GIGA: AniList rate limit, pausing lookups for a minute") }
+                    throw err
+                }
+                return data
+            })
+            alChain = run.catch(() => { })
+            return run
+        }
+        function storeMedia(md) {
+            const str = (v) => (v === null || v === undefined ? "" : String(v))
+            const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0 }
+            const id = str(md.id)
+            const raw = (md.relations && md.relations.edges) || []
+            const edges = []
+            for (let i = 0; i < raw.length; i++) {
+                const e = raw[i], n = e && e.node
+                if (!n || !n.id) continue
+                const t = n.title, c = n.coverImage, sd = n.startDate
+                edges.push({ relationType: str(e.relationType).toUpperCase(), node: {
+                    id: num(n.id), type: str(n.type).toUpperCase(), format: str(n.format).toUpperCase(), episodes: num(n.episodes),
+                    status: str(n.status).toUpperCase(), seasonYear: num(n.seasonYear), startDate: sd ? { year: num(sd.year) } : null,
+                    title: t ? { userPreferred: str(t.userPreferred), english: str(t.english), romaji: str(t.romaji) } : null,
+                    coverImage: c ? { large: str(c.large), medium: str(c.medium) } : null } })
+            }
+            relCache[id] = edges
+            relFull[id] = { at: Date.now(), e: edges }
+            const tags = []
+            const rt = md.tags || []
+            for (let i = 0; i < rt.length; i++) if (rt[i] && rt[i].name) tags.push([str(rt[i].name), num(rt[i].rank)])
+            tagStore[id] = { at: Date.now(), t: tags }
+        }
+        function relKnown(id) { const s = relFull[String(id)]; return !!(relCache[String(id)] || (s && Date.now() - s.at < REL_DAYS * 86400000)) }
+        // Fetch relations (and tags) for these shows and, level by level, for the seasons before and after them
+        let batchBusy = false
+        async function prefetchSeasons(ids) {
+            if (batchBusy) return true
+            batchBusy = true
+            let ok = true
+            try {
+                let level = ids.map(String).filter(id => !relKnown(id) || !tagStore[id])
+                const seen = new Set()
+                for (let depth = 0; depth < 14 && level.length; depth++) {
+                    const next = new Set()
+                    for (let i = 0; i < level.length; i += 50) {
+                        const chunk = level.slice(i, i + 50)
+                        chunk.forEach(id => seen.add(id))
+                        let data = null
+                        try { data = await alBatch(chunk) } catch (e) { ok = false; console.warn("GIGA batch lookup: " + e); break }
+                        const media = (data && data.Page && data.Page.media) || []
+                        for (let j = 0; j < media.length; j++) storeMedia(media[j])
+                        for (let j = 0; j < media.length; j++) {
+                            for (const e of (relCache[String(media[j].id)] || [])) {
+                                if ((e.relationType === "PREQUEL" || e.relationType === "SEQUEL") && e.node.type === "ANIME" && SERIES_FORMATS.indexOf(e.node.format) !== -1) {
+                                    const nid = String(e.node.id)
+                                    if (!seen.has(nid) && !relKnown(nid)) next.add(nid)
+                                }
+                            }
+                        }
+                    }
+                    if (!ok) break
+                    level = [...next]
+                }
+                saveRelFull(); saveTags()
+            } catch (e) { ok = false; console.error("GIGA prefetch: " + e) }
+            batchBusy = false
+            return ok
+        }
+
         const relWaiting = {}
         // Relations of an anime as edges ({relationType, node}), from memory, storage or AniList
         async function getRelations(id) {
@@ -1281,7 +1367,12 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const y = yearOf(x.m)
             return (x.seasons > 1 ? "Season " + x.seasonNo + " of " + x.seasons : x.long ? "One season · 50+ eps" : "One season") + (y ? " · " + y : "")
         }
-        function dubOk(x) { return (!checkDe || isGermanDub(x.id)) && (!checkEn || hasEnglishDub(x.id)) }
+        // Boys' Love from AniList tags (rank 50+: the tag is a real part of the show, not a side note)
+        let hideBL = false
+        try { hideBL = !!$storage.get("giga.hideBL") } catch (e) { }
+        function isBL(id) { const t = tagStore[String(id)]; return !!(t && t.t.some(x => /^(boys' love|shounen ai|yaoi)$/i.test(x[0]) && x[1] >= 50)) }
+        function setHideBL(v) { hideBL = v; try { $storage.set("giga.hideBL", v) } catch (e) { } }
+        function dubOk(x) { if (hideBL && isBL(x.id)) return false; return (!checkDe || isGermanDub(x.id)) && (!checkEn || hasEnglishDub(x.id)) }
         function isGermanDub(id) { const d = germanInfo(id); return !!(d && d.kind === "dub") }
         // "German dub" for finished shows; how far the dub is for airing shows; the count only when a finished show's dub stopped partway
         function germanLabel(id, d) {
@@ -1344,6 +1435,9 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             checkComputing = true
             try {
                 const ids = Object.keys(listStatus).filter(id => ["CURRENT", "REPEATING", "PAUSED"].indexOf(listStatus[id]) !== -1)
+                // Ask AniList about all of them (and their other seasons) in batches of 50 first;
+                // anything a batch misses is still looked up one by one below.
+                await prefetchSeasons(ids)
                 for (const id of ids) {
                     if (checkInfo[id] && !checkInfo[id].incomplete && checkInfo[id].prog === (listProgress[id] || 0)) continue
                     await computeCheck(id)
@@ -1437,13 +1531,15 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                     enChip.setInnerHTML(FLAG_EN + "<span>English dub</span>")
                     enChip.addEventListener("click", () => { checkEn = !checkEn; renderCheckPanel() })
                     head.append(enChip)
+                    const sep3 = await ctx.dom.createElement("span"); sep3.setAttribute("class", "giga-plan-sep"); head.append(sep3)
+                    await chip(hideBL ? "Boys' Love hidden" : "Hide Boys' Love", hideBL, () => { setHideBL(!hideBL); renderCheckPanel(); if (trayView === "check") tray.update() }, "#9d174d")
 
                     const list = checkList(checkGroup, checkLen)
                     const total = Object.keys(listStatus).filter(id => ["CURRENT", "REPEATING", "PAUSED"].indexOf(listStatus[id]) !== -1).length
                     const info = await ctx.dom.createElement("div")
                     info.setAttribute("class", "giga-plan-n")
                     info.setInnerHTML(!listLoaded ? "Loading your lists…" : list.length + " show" + (list.length === 1 ? "" : "s") +
-                        (all.length < total ? " · checking seasons " + all.length + " of " + total + "…" : "") + " · Watching, Rewatching and Paused")
+                        (all.length < total ? " · checking seasons " + all.length + " of " + total + "…" : "") + " · Watching, Rewatching and Paused" + (hideBL ? " · Boys' Love hidden" : ""))
                     parts.push(info)
                     const grid = await ctx.dom.createElement("div")
                     grid.setAttribute("class", "giga-plan-grid")
@@ -1601,6 +1697,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                     btn("Several seasons", trayCheckLen === "long", () => { trayCheckLen = "long" }, "giga-ck-long"),
                     btn("🇩🇪 German dub", checkDe, () => { checkDe = !checkDe }, "giga-ck-de"),
                     btn("🇬🇧 English dub", checkEn, () => { checkEn = !checkEn }, "giga-ck-en"),
+                    btn(hideBL ? "Boys' Love hidden" : "Hide Boys' Love", hideBL, () => { setHideBL(!hideBL); renderCheckPanel() }, "giga-ck-bl"),
                 ], { gap: 1, style: { flexWrap: "wrap" } }),
                 tray.text(!listLoaded ? "Loading your lists…" : done < total ? `Checking seasons… ${done} of ${total}` : "Several seasons (or 50+ episodes) count over the whole show, so the end of season 1 of 4 isn't \"almost done\".", small),
                 pager,
