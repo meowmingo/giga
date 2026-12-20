@@ -934,13 +934,18 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         async function checkSequels() {
             if (!listLoaded || sequelBusy) return
             sequelBusy = true
+            await checkSequelsOnce()
+            sequelBusy = false
+        }
+        // No try/finally and no early return inside try: Seanime's engine can crash on that in async code
+        async function checkSequelsOnce() {
+            let found = []
             try {
                 const prev = $storage.get("giga.prevStatus")
                 const nowMap = Object.assign({}, listStatus)
                 $storage.set("giga.prevStatus", nowMap)
-                if (!prev || !prefs.sequels) return   // first run: just remember where everything stands
-                const finished = Object.keys(nowMap).filter(id => nowMap[id] === "COMPLETED" && prev[id] && prev[id] !== "COMPLETED")
-                const found = []
+                // first run: just remember where everything stands
+                const finished = (!prev || !prefs.sequels) ? [] : Object.keys(nowMap).filter(id => nowMap[id] === "COMPLETED" && prev[id] && prev[id] !== "COMPLETED")
                 for (const id of finished.slice(0, 10)) {
                     const det = await $anilist.getAnimeDetails(Number(id))
                     const edges = (det && det.relations && det.relations.edges) || []
@@ -958,7 +963,9 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                         })
                     }
                 }
-                if (!found.length) return
+            } catch (e) { console.error("GIGA sequels: " + e) }
+            if (!found.length) return
+            try {
                 sequels = found.concat(sequels).slice(0, 30)
                 $storage.set("giga.sequels", sequels)
                 for (const f of found) {
@@ -968,7 +975,6 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                 }
                 tray.update()
             } catch (e) { console.error("GIGA sequels: " + e) }
-            finally { sequelBusy = false }
         }
         async function addSequelToPlanning(id) {
             try {
