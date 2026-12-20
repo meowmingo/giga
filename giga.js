@@ -690,9 +690,9 @@ render();})();</script></body></html>`
         }
 
         // ---------------------------------------------------------------- AniList lookups (rate limited, remembered)
-        // Every relations lookup GIGA makes goes through one queue: at most one request every 2.5 s,
+        // Every relations lookup GIGA makes goes through one queue: at most one request every 4 s (AniList allows ~30 a minute in total, Seanime needs some),
         // and a one-minute pause when AniList says "too many requests". Answers are kept for 30 days.
-        const AL_GAP = 2500, AL_PAUSE = 65000, REL_DAYS = 30
+        const AL_GAP = 4000, AL_PAUSE = 65000, REL_DAYS = 30
         let alNext = 0, alChain = Promise.resolve()
         let relFull = {}
         try { relFull = $storage.get("giga.relFull") || {} } catch (e) { }
