@@ -1356,6 +1356,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
 
         const CHECK_GROUPS = [
             { key: "almost", label: "Almost done" },
+            { key: "season", label: "Season almost done" },
             { key: "half", label: "Halfway" },
             { key: "started", label: "Just started" },
             { key: "caught", label: "Caught up (airing)" },
@@ -1471,13 +1472,23 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                 }
             }
             if (!long && (seasonTotal >= 50 || (!seasonTotal && avail >= 50))) long = true
-            const caught = !seasonTotal && avail > 0 && prog >= avail && !(chain && chain.after.length)
-            const base = long && wholeTotal > 0 ? wholeDone / wholeTotal : seasonTotal > 0 ? prog / seasonTotal : avail > 0 ? prog / avail : 0
-            const left = long && wholeTotal > 0 ? wholeTotal - wholeDone : seasonTotal > 0 ? seasonTotal - prog : avail - prog
-            // Long shows: "almost done" means about a season (13 episodes) left, not just a high percentage
-            const almost = (left > 0 && left <= 3) || (long ? left <= 13 || (base >= 0.9 && left <= 26) : base >= 0.75)
-            const group = caught ? "caught" : almost ? "almost" : base >= 0.25 ? "half" : "started"
-            checkInfo[id] = { incomplete: !chain, afterSeasons, afterEps, sOff, sLen, partNo, parts, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
+            // Groups go by the season you're on (split parts count as one season):
+            //   almost  = last/only season, nearly finished: finish it and the show is done
+            //   season  = this season nearly finished, more seasons after it
+            //   half / started = how far into this season; caught = airing and watched all that's out
+            const useSeason = parts > 1 && sLen > 0
+            const sPos = useSeason ? sOff + prog : prog
+            const sTot = useSeason ? sLen : seasonTotal
+            const nextEp = m.nextAiringEpisode || m.NextAiringEpisode
+            const airing = String(m.status || "").toUpperCase() === "RELEASING" || (!seasonTotal && !!(nextEp && nextEp.episode))
+            const caught = airing && avail > 0 && prog >= avail
+            const sPct = sTot > 0 ? Math.min(1, sPos / sTot) : avail > 0 ? Math.min(1, prog / avail) : 0
+            const sLeft = sTot > 0 ? Math.max(0, sTot - sPos) : -1
+            const nearlyDone = sLeft >= 0 && (sLeft <= 3 || (sPct >= 0.75 && sLeft <= 26))
+            const group = caught ? "caught" : nearlyDone ? (afterSeasons > 0 ? "season" : "almost") : sPct >= 0.25 ? "half" : "started"
+            const base = long && wholeTotal > 0 ? wholeDone / wholeTotal : sPct
+            const left = sLeft >= 0 ? sLeft : Math.max(0, avail - prog)
+            checkInfo[id] = { sPct, sLeft, incomplete: !chain, afterSeasons, afterEps, sOff, sLen, partNo, parts, id, m, prog, seasonTotal, avail, long, seasons, seasonNo, wholeDone, wholeTotal, unknown, pct: base, left, group }
         }
         let checkComputing = false
         async function computeAllChecks() {
@@ -1501,7 +1512,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
 
         function checkList(group, len) {
             const list = Object.values(checkInfo).filter(x => (group === "all" || x.group === group) && (len === "any" || (len === "long") === x.long) && dubOk(x))
-            list.sort((a, b) => group === "started" ? a.pct - b.pct : b.pct - a.pct)
+            if (group === "almost" || group === "season") list.sort((a, b) => a.sLeft - b.sLeft || b.sPct - a.sPct)
+            else list.sort((a, b) => b.sPct - a.sPct)
             return list
         }
         // Where you left off, in words: "Ep 9 / 12 in S2 · 3 left · then 2 more seasons (24 eps)"
@@ -1523,7 +1535,8 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
             const seasonPart = (x.seasons > 1 ? x.seasons + " seasons · " : "One season · ") + leftOff(x)
             const gd = germanInfo(x.id)
             const dubs = (gd && gd.kind === "dub" ? " · 🇩🇪 " + germanLabel(x.id, gd) : "") + (hasEnglishDub(x.id) ? " · 🇬🇧 English dub" : "")
-            return seasonPart + " · " + pctWhole + "%" + (x.long && x.seasons > 1 ? " of the show" : "") + dubs
+            const sp = Math.round(100 * (x.sPct || 0))
+            return seasonPart + " · " + (x.seasons > 1 ? sp + "% of S" + x.seasonNo + " · " + pctWhole + "% of the show" : sp + "%") + dubs
         }
 
         async function ensureCheckPanel(anchor) {
@@ -1601,7 +1614,7 @@ if(window.webview)window.webview.on("recent",function(x){render(x)});
                         const card = await ctx.dom.createElement("div")
                         card.setAttribute("class", "giga-plan-card")
                         const pctWhole = Math.round(100 * x.pct)
-                        const seasonPct = x.seasonTotal ? Math.round(100 * x.prog / x.seasonTotal) : x.avail ? Math.round(100 * x.prog / x.avail) : 0
+                        const seasonPct = Math.round(100 * (x.sPct || 0))
                         const st = listStatus[x.id]
                         const epLine = leftOff(x)
                         const tag = '<span class="giga-ck-tag' + (x.long ? " long" : "") + '">' + esc(seasonLabel(x)) + "</span>"
