@@ -1459,7 +1459,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         // in that row; the choice is remembered.
         const CW_HEADER = '[data-library-collection-list-item-header][data-list-type="CURRENT"]'
         const CW_ROOT = CW_HEADER + ' + *'
-        let homeBusy = false, homeAgain = false, homeTimer = null
+        let homeBusy = false, homeAgain = false, homeTimer = null, lastHomeSig = ""
         function queueHome(ms) {
             if (homeTimer) return
             homeTimer = ctx.setTimeout(() => { homeTimer = null; refreshHome() }, ms || 300)
@@ -1474,21 +1474,29 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             }
             return n
         }
+        // Seanime never answers a lookup inside an element React has replaced, so every lookup gets a time limit
+        function within(p, ms) {
+            return new Promise((res) => {
+                let done = false
+                ctx.setTimeout(() => { if (!done) { done = true; res(null) } }, ms || 2500)
+                Promise.resolve(p).then((v) => { if (!done) { done = true; res(v) } }, () => { if (!done) { done = true; res(null) } })
+            })
+        }
         async function refreshHome() {
             if (currentPath !== "/" && currentPath !== "") return
             if (homeBusy) { homeAgain = true; return }
             homeBusy = true
             try {
-                const header = await ctx.dom.queryOne(CW_HEADER)
+                const header = await within(ctx.dom.queryOne(CW_HEADER))
                 if (header) {
-                    let box = await header.queryOne("[data-giga-hchips]")
+                    let box = await within(ctx.dom.queryOne(CW_HEADER + " [data-giga-hchips]"))
                     if (!prefs.homeChips) { if (box) box.remove() }
                     else {
                         if (!box) {
                             box = await ctx.dom.createElement("div")
                             box.setAttribute("data-giga-hchips", "true")
                             box.setAttribute("class", "giga-hchips")
-                            const h2 = await header.queryOne("h2")
+                            const h2 = await within(ctx.dom.queryOne(CW_HEADER + " > h2"))
                             if (h2) h2.after(box); else header.append(box)
                         }
                         const n = homeCounts()
@@ -1503,24 +1511,27 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                             chip.setInnerHTML(esc(g.label) + (total ? "<b>" + count + "</b>" : ""))
                             chip.addEventListener("click", () => {
                                 prefs.homeGroup = on && g.key !== "all" ? "all" : g.key
-                                savePrefs(); ensureStyle(); queueHome(10)
+                                savePrefs(); ensureStyle()
+                                homeBusy = false   // a click always gets through, even if an older update is still waiting
+                                queueHome(10)
                             })
                             box.append(chip)
                         }
                     }
                 }
                 // Mark the cards with their group (grid layout: the wrapper around each card)
-                const root = await ctx.dom.queryOne(CW_ROOT)
-                if (root && prefs.homeChips) {
-                    let items = await root.query("[data-media-card-lazy-grid-item]", { withInnerHTML: true })
+                if (prefs.homeChips) {
+                    let items = await within(ctx.dom.query(CW_ROOT + " [data-media-card-lazy-grid-item]", { withInnerHTML: true }))
                     const wrapped = !!(items && items.length)
-                    if (!wrapped) items = await root.query("[data-media-entry-card-container][data-media-id]")
+                    if (!wrapped) items = await within(ctx.dom.query(CW_ROOT + " [data-media-entry-card-container][data-media-id]"))
                     for (const el of items || []) {
                         const a = el.attributes || {}
                         const id = wrapped ? ((String(el.innerHTML || "").match(/data-media-id="(\d+)"/) || [])[1] || "") : String(a["data-media-id"] || "")
                         const g = (id && checkInfo[id] && checkInfo[id].group) || "none"
                         if (a["data-giga-hg"] !== g) el.setAttribute("data-giga-hg", g)
                     }
+                    const sig = (prefs.homeGroup || "all") + ":" + ((items && items.length) || 0)
+                    if (sig !== lastHomeSig) { lastHomeSig = sig; console.log("GIGA home chips: showing " + (prefs.homeGroup || "all") + ", " + ((items && items.length) || 0) + " cards in Currently watching") }
                 }
             } catch (e) { console.error("GIGA home chips: " + e) }
             homeBusy = false
