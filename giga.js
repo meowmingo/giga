@@ -1230,12 +1230,14 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             try {
                 const root = await ctx.dom.queryOne(CW_ROOT)
                 if (root) {
-                    let items = await root.query('[aria-roledescription="slide"]', { withInnerHTML: true })
-                    if (!items || !items.length) items = await root.query("[data-media-card-lazy-grid-item]", { withInnerHTML: true })
+                    // Carousel: the cards sit directly in the row. Grid: each card is wrapped in a lazy-grid item.
+                    let items = await root.query("[data-media-card-lazy-grid-item]", { withInnerHTML: true })
+                    let wrapped = !!(items && items.length)
+                    if (!wrapped) items = await root.query("[data-media-entry-card-container][data-media-id]")
                     if (items && items.length > 1) {
                         const rows = []
                         for (let k = 0; k < items.length; k++) {
-                            const m = String(items[k].innerHTML || "").match(/data-media-id="(\d+)"/)
+                            const m = wrapped ? String(items[k].innerHTML || "").match(/data-media-id="(\d+)"/) : [0, String((items[k].attributes || {})["data-media-id"] || "")]
                             const t = m ? (listUpdated[m[1]] || 0) : -1
                             const a = items[k].attributes || {}
                             let ord = Number(a["data-giga-ord"])
@@ -1256,14 +1258,17 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             if (sortAgain) { sortAgain = false; queueHomeSort(500) }
         }
         // The filter menu only exists while it's open: add our item each time it opens
+        const sortMenus = new Set()
         async function addSortItem(menus) {
             if (!prefs.homeSortItem) return
             for (const menu of menus) {
                 try {
                     const html = String(menu.innerHTML || "")
-                    if (html.indexOf("data-giga-sortitem") !== -1) continue
+                    const mid = String(menu.id || (menu.attributes || {}).id || "")
+                    if (html.indexOf("data-giga-sortitem") !== -1 || (mid && sortMenus.has(mid))) continue
                     if (!/>\s*(Show unwatched only|Show all)\s*</.test(html)) continue
                     if (currentPath !== "/" && currentPath !== "") continue
+                    if (mid) { sortMenus.add(mid); if (sortMenus.size > 50) sortMenus.clear() }
                     const cls = (html.match(/<div[^>]*role="menuitem"[^>]*>/) || [""])[0].match(/class="([^"]*)"/)
                     const item = await ctx.dom.createElement("div")
                     item.setAttribute("role", "menuitem")
