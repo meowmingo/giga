@@ -89,17 +89,16 @@ function init() {
             .giga-hc:hover { background:rgba(255,255,255,.12); color:#fff; }
             .giga-hc.on { background:rgba(124,58,237,.85); border-color:rgba(167,139,250,.8); color:#fff; }
             .giga-hc b { font-weight:700; opacity:.65; margin-left:.3rem; }
-            body[data-giga-hf="almost"] [data-giga-hg]:not([data-giga-hg="almost"]) { display:none !important; }
-            body[data-giga-hf="season"] [data-giga-hg]:not([data-giga-hg="season"]) { display:none !important; }
-            body[data-giga-hf="half"] [data-giga-hg]:not([data-giga-hg="half"]) { display:none !important; }
-            body[data-giga-hf="started"] [data-giga-hg]:not([data-giga-hg="started"]) { display:none !important; }
-            body[data-giga-hf="airing"] [data-giga-hg]:not([data-giga-hg="airing"]) { display:none !important; }
-            body[data-giga-hf="longrun"] [data-giga-hg]:not([data-giga-hg="longrun"]) { display:none !important; }
-            .giga-air { position:absolute; left:.4rem; bottom:.55rem; z-index:10; display:inline-flex; align-items:center; gap:.3rem; pointer-events:none;
-                background:rgba(10,10,14,.82); color:#e9e7ff; border:1px solid rgba(124,58,237,.55); border-radius:999px; padding:.2rem .5rem;
-                font-size:.68rem; font-weight:650; line-height:1; box-shadow:0 2px 8px rgba(0,0,0,.45); backdrop-filter:blur(4px); }
-            .group\/media-entry-card:hover .giga-air { opacity:0; }
-            .group\/media-entry-card:hover .giga-dub-cover { opacity:0 !important; visibility:hidden !important; pointer-events:none !important; }
+            html body[data-giga-hf] [data-giga-cwroot][data-giga-cwroot] { display:none !important; }
+            [data-giga-hlist] { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:1rem; margin-top:.75rem; }
+            .giga-hl-c { cursor:pointer; display:flex; flex-direction:column; gap:.35rem; transition:transform .15s ease; }
+            .giga-hl-c:hover { transform:translateY(-3px); }
+            .giga-hl-c img { width:100%; aspect-ratio:2/3; object-fit:cover; border-radius:.6rem; background:#1a1a1f; display:block; }
+            .giga-hl-t { font-weight:600; font-size:.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            .giga-hl-m { color:rgba(236,236,241,.55); font-size:.72rem; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+            .giga-hl-b { text-align:center; font-size:.75rem; font-weight:700; padding:.35rem 0; border-radius:.5rem; background:rgba(124,58,237,.85); color:#fff; }
+            .giga-hl-c:hover .giga-hl-b { background:#7c3aed; }
+            .giga-hl-e { color:rgba(236,236,241,.5); padding:.5rem 0; }
         `
         let styleEl = null, styleAttached = false
         async function ensureStyle() {
@@ -1463,7 +1462,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         // in that row; the choice is remembered.
         const CW_HEADER = '[data-library-collection-list-item-header][data-list-type="CURRENT"]'
         const CW_ROOT = CW_HEADER + ' + *'
-        let homeBusy = false, homeAgain = false, homeTimer = null, lastHomeSig = ""
+        let homeBusy = false, homeAgain = false, homeTimer = null, lastHomeSig = "", lastListSig = ""
         function queueHome(ms) {
             if (homeTimer) return
             homeTimer = ctx.setTimeout(() => { homeTimer = null; refreshHome() }, ms || 300)
@@ -1523,19 +1522,38 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                         }
                     }
                 }
-                // Mark the cards with their group (grid layout: the wrapper around each card)
-                if (prefs.homeChips) {
-                    let items = await within(ctx.dom.query(CW_ROOT + " [data-media-card-lazy-grid-item]", { withInnerHTML: true }))
-                    const wrapped = !!(items && items.length)
-                    if (!wrapped) items = await within(ctx.dom.query(CW_ROOT + " [data-media-entry-card-container][data-media-id]"))
-                    for (const el of items || []) {
-                        const a = el.attributes || {}
-                        const id = wrapped ? ((String(el.innerHTML || "").match(/data-media-id="(\d+)"/) || [])[1] || "") : String(a["data-media-id"] || "")
-                        const g = (id && checkInfo[id] && checkInfo[id].group) || "none"
-                        if (a["data-giga-hg"] !== g) el.setAttribute("data-giga-hg", g)
+                // Seanime's row only draws cards as they scroll into view (and other plugins restyle it),
+                // so a chip doesn't hide cards in it: GIGA hides the row and shows its own list in its place.
+                const root = await within(ctx.dom.queryOne(CW_ROOT))
+                if (root && !(root.attributes || {})["data-giga-cwroot"]) root.setAttribute("data-giga-cwroot", "true")
+                const group = prefs.homeChips ? (prefs.homeGroup || "all") : "all"
+                let listEl = await within(ctx.dom.queryOne("[data-giga-hlist]"))
+                if (group === "all") { if (listEl) listEl.remove(); lastListSig = "" }
+                else if (header) {
+                    const shows = Object.values(checkInfo).filter(x => x.group === group && (listStatus[x.id] === "CURRENT" || listStatus[x.id] === "REPEATING"))
+                    if (group === "airing") shows.sort((a, b) => (a.caught - b.caught) || (a.toFinish - b.toFinish) || b.sPct - a.sPct)
+                    else shows.sort((a, b) => (a.toFinish - b.toFinish) || b.sPct - a.sPct)
+                    const sig = group + "|" + shows.map(x => x.id + ":" + x.prog).join(",")
+                    if (!listEl) {
+                        listEl = await ctx.dom.createElement("div")
+                        listEl.setAttribute("data-giga-hlist", "true")
+                        if (root) root.after(listEl); else header.after(listEl)   // after the row, so "header + row" stays true
+                        lastListSig = ""
                     }
-                    const sig = (prefs.homeGroup || "all") + ":" + ((items && items.length) || 0)
-                    if (sig !== lastHomeSig) { lastHomeSig = sig; console.log("GIGA home chips: showing " + (prefs.homeGroup || "all") + ", " + ((items && items.length) || 0) + " cards in Currently watching") }
+                    if (sig !== lastListSig) {
+                        lastListSig = sig
+                        listEl.setInnerHTML(shows.length ? "" : '<div class="giga-hl-e">No shows in this group right now.</div>')
+                        for (const x of shows) {
+                            const c = await ctx.dom.createElement("div")
+                            c.setAttribute("class", "giga-hl-c")
+                            const next = (listProgress[x.id] || 0) + 1
+                            c.setInnerHTML('<img src="' + esc(coverOf(x.m)) + '" alt="" loading="lazy"><div class="giga-hl-t" title="' + esc(titleOf(x.m)) + '">' + esc(titleOf(x.m)) + '</div><div class="giga-hl-m">' + esc(leftOff(x)) + '</div><div class="giga-hl-b">' + (x.m && x.m.episodes && next > x.m.episodes ? "▶ Open" : "▶ Continue · Ep " + next) + '</div>')
+                            const id = x.id
+                            c.addEventListener("click", () => ctx.screen.navigateTo("/entry", { id: String(id) }))
+                            listEl.append(c)
+                        }
+                    }
+                    if (sig.split("|")[0] + shows.length !== lastHomeSig) { lastHomeSig = sig.split("|")[0] + shows.length; console.log("GIGA home chips: showing " + group + " (" + shows.length + " shows)") }
                 }
             } catch (e) { console.error("GIGA home chips: " + e) }
             homeBusy = false
@@ -1909,7 +1927,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             ctx.dom.observe("[data-media-entry-card-container]", (cards) => markCards(cards))
             ctx.dom.observe("[data-anilist-collection-lists-search-options-stack]", (els) => { for (const a of els) ensureCheckPanel(a) })
             ctx.dom.observe(CW_HEADER, () => queueHome(200))
-            ctx.dom.observe(CW_ROOT + " [data-media-entry-card-container]", () => queueHome(400))
+            ctx.dom.observe(CW_ROOT + ":not([data-giga-cwroot])", () => queueHome(200))
             loadAwMap()
             loadLists(false)
             loadGermanData()
