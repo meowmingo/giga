@@ -104,14 +104,18 @@ function init() {
         let styleEl = null, styleAttached = false
         async function ensureStyle() {
             try {
-                if (!styleEl) {
+                const body = await ctx.dom.queryOne("body")
+                if (!body) return
+                // Seanime can clear plugin elements when it reloads GIGA (e.g. after granting permissions),
+                // so check the style sheet is really on the page and put it back if it isn't
+                const onPage = await ctx.dom.queryOne("style[data-giga-style]")
+                if (!onPage) {
                     styleEl = await ctx.dom.createElement("style")
                     styleEl.setAttribute("data-giga-style", "true")
                     styleEl.setInnerHTML(CSS)
+                    body.append(styleEl)
                 }
-                const body = await ctx.dom.queryOne("body")
-                if (!body) return
-                if (!styleAttached) { body.append(styleEl); styleAttached = true }
+                styleAttached = true
                 if (prefs.polish) body.setAttribute("data-giga-polish", "true")
                 else body.removeAttribute("data-giga-polish")
                 // Hide Completed / Dropped only on Discover: a search by name should show everything
