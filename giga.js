@@ -238,18 +238,21 @@ function init() {
         const PANEL_HTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
 html{color-scheme:dark;overflow:hidden}*{box-sizing:border-box}
 body{margin:0;padding:2px 0 6px;background:transparent;color:#ececf1;font:12.5px/1.3 Inter,system-ui,"Segoe UI",sans-serif}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .p{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:5px 6px 5px 5px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
 .i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:rgba(255,206,0,.13);color:#FFCE00;flex:none}
+.en .i{background:rgba(255,255,255,.12);color:#fff}
 .f{display:block;width:16px;height:11px;border-radius:2px;overflow:hidden;flex:none}
 .k{font-weight:650;white-space:nowrap}.m{color:rgba(236,236,241,.55);white-space:nowrap}
 .s{width:1px;height:14px;background:rgba(255,255,255,.1);flex:none}
 .g{display:flex;align-items:center;gap:6px;white-space:nowrap}
 .b{width:48px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#444 0%,#DD0000 55%,#FFCE00 100%)}
 .t{color:rgba(236,236,241,.4);font-size:11px}
+.en{padding-right:12px}
 button{all:unset;cursor:pointer;font-size:11.5px;color:rgba(236,236,241,.55);padding:3px 10px;border-radius:999px;white-space:nowrap}
 button:hover{color:#fff;background:rgba(255,255,255,.08)}
 .off .i{background:rgba(255,255,255,.06);color:rgba(236,236,241,.5)}
-</style></head><body>
+</style></head><body><div class="row">
 <div class="p" id="p">
 <div class="i"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg></div>
 <svg class="f" viewBox="0 0 5 3"><rect width="5" height="1" fill="#000"/><rect width="5" height="1" y="1" fill="#DD0000"/><rect width="5" height="1" y="2" fill="#FFCE00"/></svg>
@@ -257,10 +260,18 @@ button:hover{color:#fff;background:rgba(255,255,255,.08)}
 <span class="s" id="sp"></span><span class="g" id="g"><span class="m" id="c"></span><span class="b"><i id="bi"></i></span></span>
 <span class="t" id="src"></span><button id="tg"></button>
 </div>
+<div class="p en" id="en">
+<div class="i"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg></div>
+<svg class="f" viewBox="0 0 60 30"><clipPath id="c1"><path d="M0,0 v30 h60 v-30 z"/></clipPath><clipPath id="c2"><path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z"/></clipPath><g clip-path="url(#c1)"><path d="M0,0 v30 h60 v-30 z" fill="#012169"/><path d="M0,0 L60,30 M60,0 L0,30" stroke="#fff" stroke-width="6"/><path d="M0,0 L60,30 M60,0 L0,30" clip-path="url(#c2)" stroke="#C8102E" stroke-width="4"/><path d="M30,0 v30 M0,15 h60" stroke="#fff" stroke-width="10"/><path d="M30,0 v30 M0,15 h60" stroke="#C8102E" stroke-width="6"/></g></svg>
+<span class="k">English Dub</span><span class="t">MyDubList</span>
+</div>
+</div>
 <script>(function(){
 var $=function(i){return document.getElementById(i)},d={};
 function render(){
   var off=!!d.hidden;$("p").classList.toggle("off",off);
+  $("p").style.display=d.de?"inline-flex":"none";
+  $("en").style.display=(d.en&&!off)?"inline-flex":"none";
   $("k").textContent=d.label||"German Dub";
   $("st").textContent=off?"hidden for this show":(d.state||"");
   var prog=!off&&d.total>0;$("g").style.display=prog?"flex":"none";$("sp").style.display=prog?"block":"none";
@@ -338,9 +349,20 @@ render();})();</script></body></html>`
                     }).catch(() => { delete showFacts[id] })
                 }
                 const info = onEntry && prefs.german ? germanInfo(currentId) : null
-                if (!info) { panel.hide(); syncMenuItem(false); return }
+                // English dub tag next to the German one (MyDubList; downloaded once, the first time it's needed)
+                if (onEntry && prefs.german && !englishKnown()) loadEnglishDubs()
+                const en = !!(onEntry && prefs.german && hasEnglishDub(currentId))
+                if (!info && !en) { panel.hide(); syncMenuItem(false); return }
+                if (!info) {
+                    panelState.set({ de: false, en: true, hidden: false })
+                    panel.show()
+                    syncMenuItem(false)
+                    return
+                }
                 const isDub = info.kind === "dub"
                 panelState.set({
+                    de: true,
+                    en,
                     label: isDub ? "German Dub" : "German Sub",
                     state: isDub ? (info.source === "aniSearch" ? "available" : info.complete ? "complete" : "partial") : "subtitles only",
                     done: isDub ? info.dub : info.sub,
@@ -1094,7 +1116,9 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         let orderPanel = null
         const orderState = ctx.state({ items: [] })
         try {
-            orderPanel = ctx.newWebview({ slot: "after-media-entry-details", fullWidth: true, autoHeight: true, hidden: true })
+            // Own spot below the episodes: Seanime keeps only one panel per plugin per spot, and the spot under
+            // the cover belongs to the dub tags
+            orderPanel = ctx.newWebview({ slot: "after-anime-entry-episode-list", fullWidth: true, autoHeight: true, hidden: true })
             orderPanel.channel.sync("rel", orderState)
             orderPanel.channel.on("open", (d) => { if (d && d.id) ctx.screen.navigateTo("/entry", { id: String(d.id) }) })
             orderPanel.channel.on("plan", async (d) => {
@@ -1228,6 +1252,7 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                 engState = "ready"
             } catch (e) { engState = "idle"; console.error("GIGA English dubs: " + e) }
             renderCheckPanel()
+            try { scanPage() } catch (e) { }
             if (trayView === "check") tray.update()
         }
         function hasEnglishDub(id) { return engIds.has(String(id)) || (dub.lang === "english" && dubReady && dubIds.has(String(id))) }
