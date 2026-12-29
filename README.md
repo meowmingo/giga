@@ -36,6 +36,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
+- 1.18.0 (before the German dub completeness check): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.18.0.json`
 - 1.16.2 (before the home page checklist chips): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.16.2.json`
 - 1.15.0 (still with the Recently watched row): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.15.0.json`
 - 1.12.0 (before AniWorld season grouping): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.12.0.json`

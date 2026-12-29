@@ -45,7 +45,9 @@ function rows(html, slug, n) {
     const link = row.match(new RegExp(`/${slug}/staffel-${n}/episode-(\\d+)`));
     if (!link) continue;
     let dub = false, sub = false;
-    for (const chip of row.split(/<span class="lang-chip\b/).slice(1)) {
+    const chips = row.split(/<span class="lang-chip\b/).slice(1);
+    if (!chips.length) continue; // placeholder row for an episode that isn't up yet (no language at all)
+    for (const chip of chips) {
       const kind = (chip.match(/^ lang-chip--(dub|sub)/) || [])[1];
       const flag = (chip.match(/#icon-flag-([a-z-]+)/) || [])[1];
       if (flag !== "german") continue;

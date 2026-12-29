@@ -124,11 +124,23 @@ function init() {
         // ---------------------------------------------------------------- German badges
         const MIC = '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="display:block;flex:none"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>'
 
+        // AniList's episode count and status, so a dub only counts as complete once the show has finished and
+        // every episode is dubbed (AniWorld may not have uploaded the later episodes yet)
+        const showFacts = {}   // AniList id -> { episodes, status } for shows not on the list (entry pages)
+        let listMediaRef = null // set once the list store below exists
+        function factsOf(id) {
+            const m = (listMediaRef && listMediaRef[String(id)]) || showFacts[String(id)]
+            if (!m) return null
+            return { episodes: Number(m.episodes) || 0, status: String(m.status || "").toUpperCase() }
+        }
         function germanInfo(id) {
             const g = GERMAN[String(id)]
             const as = ANISEARCH_DUB.has(String(id))
-            const [dub, total, sub] = g || [0, 0, 0]
-            if (dub > 0) return { kind: "dub", dub, total, complete: dub >= total, source: "AniWorld",
+            let [dub, total, sub] = g || [0, 0, 0]
+            const f = factsOf(id)
+            const stillAiring = !!f && (f.status === "RELEASING" || f.status === "NOT_YET_RELEASED")
+            if (f && f.episodes > total) total = f.episodes
+            if (dub > 0) return { kind: "dub", dub, total, complete: dub >= total && !stillAiring, source: "AniWorld",
                 tip: dub >= total ? `German dub complete on AniWorld (${dub}/${total} episodes)` : `German dub on AniWorld (${dub} of ${total} episodes)` }
             if (as) return { kind: "dub", dub: 0, total: 0, complete: false, source: "aniSearch",
                 tip: "A German dub exists (aniSearch)" + (sub > 0 ? ", AniWorld only has German subtitles" : ", not on AniWorld") }
@@ -315,6 +327,16 @@ render();})();</script></body></html>`
             if (!panel) return
             try {
                 const onEntry = currentPath === "/entry" && currentId
+                // A show that isn't on the list: look up its episode count once, then redraw the panel
+                if (onEntry && prefs.german && GERMAN[currentId] && !factsOf(currentId) && !showFacts[currentId]) {
+                    const id = currentId
+                    showFacts[id] = { episodes: 0, status: "" }
+                    alDetails(id).then(det => {
+                        if (!det) return
+                        showFacts[id] = { episodes: Number(det.episodes) || 0, status: String(det.status || "").toUpperCase() }
+                        if (currentId === id) scanPage()
+                    }).catch(() => { delete showFacts[id] })
+                }
                 const info = onEntry && prefs.german ? germanInfo(currentId) : null
                 if (!info) { panel.hide(); syncMenuItem(false); return }
                 const isDub = info.kind === "dub"
@@ -854,6 +876,7 @@ render();})();</script></body></html>`
         // ---------------------------------------------------------------- your AniList lists (for Ready in German, watch order, hiding, countdowns, alerts)
         const listStatus = {}   // AniList id -> CURRENT / PLANNING / COMPLETED / DROPPED / PAUSED / REPEATING
         const listMedia = {}    // AniList id -> media (title, nextAiringEpisode, ...)
+        listMediaRef = listMedia
         let listLoaded = false
         const listAdded = {}    // AniList id -> when it was added to your list (unix seconds)
         const listUpdated = {}  // AniList id -> last change to the entry, e.g. an episode watched (unix seconds)
