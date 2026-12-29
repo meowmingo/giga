@@ -19,6 +19,14 @@ New in 1.6 (each has its own switch in the G menu):
 - **➡️ Sequel alerts** (1.7): when a show on your list moves to Completed and it has a sequel that isn't on your lists, GIGA tells you (toast + system notification, with a 🇩🇪 note when the sequel has a German dub) and keeps it under **Sequels** in the G menu with **+ Planning**, **Open** and **Dismiss**.
 - **✅ Watching checklist** (1.10): in the G menu (✅ Checklist) and as a panel on My Lists. Sorts what you're watching, rewatching or paused by the season you're on: **Almost done** (last or only season, ≤3 episodes left or 75%+ watched: finish it and the show is done), **Season almost done** (same, but more seasons come after), **Halfway** and **Just started** (60%+ of the season or 4 or fewer left counts as nearly done; 3 or fewer episodes in, or under 20%, is just started), plus **Long runners** (100+ episodes out or 5+ seasons: Black Clover, My Hero Academia, Gintama…) and **Airing / New** for everything still airing (how many episodes to catch up, next episode countdown). Every group is sorted shortest to finish first, with **One season** / **Several seasons** filters and **German dub** / **English dub** filters. A **Hide Boys' Love** switch leaves out shows with AniList's "Boys' Love" tag (rank 50+). Seasons are counted the way they were released: entries AniList splits up (Durarara!!×2 Shou / Ten / Ketsu, "Part 2", "2nd Cour") count as one season, using AniWorld's season layout. Each show says how many seasons it has ("4 seasons · on S2" or "One season") and shows its German and English dub. Long shows count over the whole show ("S2/4 · Ep 8/12 · 30 left · 55% of show"), so the end of season 1 of 4 isn't "almost done"; for long shows "almost done" means about a season or less left.
 - **🔔 German dub alerts**: when the German dub of a show on your Watching, Planning, Paused or Rewatching list gets new episodes, GIGA tells you (system notification + toast) and lists it under **New** in the G menu. GIGA downloads fresh German data from `data/german.json` in this repo once a day; that file is refreshed from AniWorld by `tools/refresh_german.mjs`.
+- **Dub schedule** (1.20): English dub episodes of the shows on your list, built into Seanime.
+  - Schedule page: dub episodes next to the regular ones, with All / Prefer dubs / Dubs only / Subs only, a search box, "dubs this week", the next dub and a refresh button. Dub label: 🎙️Dub, 🎙️ or [DUB]. Shows with a German dub on AniWorld get a 🇩🇪 mark.
+  - Home page: in the dub modes, "upcoming episodes" shows the next dub episode and its time.
+  - Continue Watching (optional): waits for the dub of shows that are being dubbed right now.
+  - Anime pages: the English dub tag shows the next dub episode (with Delayed / Finale), or how far the dub is. Hide a show's dubs from the schedule there or from the page menu.
+  - "Missing from your library" can move below the calendar.
+  - Alerts when a new English dub episode of a show you're watching comes out.
+  - Everything is in the G menu under 🎙️ Dub schedule.
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
 
@@ -36,6 +44,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
+- 1.19.0 (before the dub schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.19.0.json`
 - 1.18.1 (before the combined German + English dub panel): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.18.1.json`
 - 1.18.0 (before the German dub completeness check): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.18.0.json`
 - 1.16.2 (before the home page checklist chips): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.16.2.json`
@@ -50,3 +59,6 @@ Don't like a new feature? First try switching it off in the G menu. To go back c
 - 1.5.2 (before all 1.6 features): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.5.2.json`
 
 A backup version stays where it is and won't update itself. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
+
+## Data sources
+German dubs: AniWorld and aniSearch. English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0).
