@@ -27,6 +27,11 @@ New in 1.6 (each has its own switch in the G menu):
   - "Missing from your library" can move below the calendar.
   - Alerts when a new English dub episode of a show you're watching comes out.
   - Everything is in the G menu under 🎙️ Dub schedule.
+- **German dub status & schedule** (1.21, from aniSearch.de, refreshed twice a week):
+  - Anime pages: the German dub tag says whether the German dub is announced (with start date), running (with the next episode, estimated), paused, finished or cancelled, and where it streams.
+  - Schedule: German dub episodes of running dubs as 🇩🇪 Dub (est.), and announced German premieres. aniSearch has no episode times, so these are estimates: the next episode after what AniWorld has, weekly on the German start's weekday, never ahead of the Japanese broadcast.
+  - Alerts when a show on your list gets a German dub announced, started, paused, resumed or cancelled.
+  - Each part has its own switch in the G menu (🎙️ Dub schedule → 🇩🇪 German dubs).
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
 
@@ -44,6 +49,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
+- 1.20.0 (before the aniSearch German dub status and German schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.20.0.json`
 - 1.19.0 (before the dub schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.19.0.json`
 - 1.18.1 (before the combined German + English dub panel): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.18.1.json`
 - 1.18.0 (before the German dub completeness check): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.18.0.json`
@@ -61,4 +67,4 @@ Don't like a new feature? First try switching it off in the G menu. To go back c
 A backup version stays where it is and won't update itself. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
 
 ## Data sources
-German dubs: AniWorld and aniSearch. English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0).
+German dubs: AniWorld and aniSearch.de (status and dates; AniList matched via Fribb/anime-lists). English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0).
