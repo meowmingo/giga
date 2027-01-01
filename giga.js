@@ -41,6 +41,28 @@ function init() {
     // Schedule page: add English dub episodes (All / Prefer dubs / Dubs only / Subs only), search,
     // and a 🇩🇪 mark on shows that have a German dub on AniWorld
     $app.onAnimeScheduleItems((e) => {
+        // helpers repeated inside every hook: Seanime may run a hook in its own runtime without GIGA's other code
+        const DS_LABELS = { mic: "🎙️Dub - ", "mic-only": "🎙️ - ", bracket: "[DUB] " }
+        const DS_ALL_LABELS = ["🎙️Dub - ", "🎙️ - ", "[DUB] ", "🇩🇪 Dub - "]
+        const DS_DE_LABEL = "🇩🇪 Dub - "
+        const DS_DE_MARK = " 🇩🇪"
+        const dsEnabled = () => $store.get("giga.ds.on") !== false
+        const dsHiddenIds = () => ($store.get("giga.ds.hidden") || []).map(Number)
+        const dsPerShow = () => {
+            const items = $store.get("giga.ds.items") || []
+            const hidden = dsHiddenIds()
+            const now = Date.now()
+            const out = {}
+            for (const it of items) {
+                if (!it || hidden.indexOf(Number(it.mediaId)) !== -1) continue
+                const t = new Date(it.dateTime).getTime()
+                if (isNaN(t)) continue
+                const s = out[it.mediaId] || (out[it.mediaId] = { aired: 0, next: null })
+                if (t <= now) { if (it.episodeNumber > s.aired) s.aired = it.episodeNumber }
+                else if (!s.next || t < new Date(s.next.dateTime).getTime()) s.next = it
+            }
+            return out
+        }
         try {
             if (dsEnabled()) {
                 const mode = $store.get("giga.ds.mode") || "all"
@@ -104,6 +126,28 @@ function init() {
 
     // Home page "upcoming episodes": in the dub modes, show the next dub episode and its time
     $app.onUpcomingEpisodes((e) => {
+        // helpers repeated inside every hook: Seanime may run a hook in its own runtime without GIGA's other code
+        const DS_LABELS = { mic: "🎙️Dub - ", "mic-only": "🎙️ - ", bracket: "[DUB] " }
+        const DS_ALL_LABELS = ["🎙️Dub - ", "🎙️ - ", "[DUB] ", "🇩🇪 Dub - "]
+        const DS_DE_LABEL = "🇩🇪 Dub - "
+        const DS_DE_MARK = " 🇩🇪"
+        const dsEnabled = () => $store.get("giga.ds.on") !== false
+        const dsHiddenIds = () => ($store.get("giga.ds.hidden") || []).map(Number)
+        const dsPerShow = () => {
+            const items = $store.get("giga.ds.items") || []
+            const hidden = dsHiddenIds()
+            const now = Date.now()
+            const out = {}
+            for (const it of items) {
+                if (!it || hidden.indexOf(Number(it.mediaId)) !== -1) continue
+                const t = new Date(it.dateTime).getTime()
+                if (isNaN(t)) continue
+                const s = out[it.mediaId] || (out[it.mediaId] = { aired: 0, next: null })
+                if (t <= now) { if (it.episodeNumber > s.aired) s.aired = it.episodeNumber }
+                else if (!s.next || t < new Date(s.next.dateTime).getTime()) s.next = it
+            }
+            return out
+        }
         try {
             const mode = $store.get("giga.ds.mode") || "all"
             const eps = (e.upcomingEpisodes && e.upcomingEpisodes.episodes) || []
@@ -128,6 +172,28 @@ function init() {
     // Continue Watching (streaming): optionally wait for the dub. Only shows being dubbed right now
     // (an upcoming dub episode exists) are touched; downloaded episodes always stay.
     $app.onAnimeLibraryStreamCollection((e) => {
+        // helpers repeated inside every hook: Seanime may run a hook in its own runtime without GIGA's other code
+        const DS_LABELS = { mic: "🎙️Dub - ", "mic-only": "🎙️ - ", bracket: "[DUB] " }
+        const DS_ALL_LABELS = ["🎙️Dub - ", "🎙️ - ", "[DUB] ", "🇩🇪 Dub - "]
+        const DS_DE_LABEL = "🇩🇪 Dub - "
+        const DS_DE_MARK = " 🇩🇪"
+        const dsEnabled = () => $store.get("giga.ds.on") !== false
+        const dsHiddenIds = () => ($store.get("giga.ds.hidden") || []).map(Number)
+        const dsPerShow = () => {
+            const items = $store.get("giga.ds.items") || []
+            const hidden = dsHiddenIds()
+            const now = Date.now()
+            const out = {}
+            for (const it of items) {
+                if (!it || hidden.indexOf(Number(it.mediaId)) !== -1) continue
+                const t = new Date(it.dateTime).getTime()
+                if (isNaN(t)) continue
+                const s = out[it.mediaId] || (out[it.mediaId] = { aired: 0, next: null })
+                if (t <= now) { if (it.episodeNumber > s.aired) s.aired = it.episodeNumber }
+                else if (!s.next || t < new Date(s.next.dateTime).getTime()) s.next = it
+            }
+            return out
+        }
         try {
             const list = e.streamCollection && e.streamCollection.continueWatchingList
             if (dsEnabled() && $store.get("giga.ds.waitCw") === true && $store.get("giga.verOk") !== false && list && list.length) {
@@ -169,7 +235,7 @@ function init() {
     })
 
     // Dub-first torrents: when Seanime auto-picks a torrent, releases with the dub's audio go first (nothing is removed)
-    function gigaDubFirst(e) {
+    $app.onDebridAutoSelectTorrentsFetched((e) => {
         try {
             const p = $store.get("giga.torPref")
             const list = e.Torrents
@@ -188,9 +254,27 @@ function init() {
             }
         } catch (err) { }
         e.next()
-    }
-    $app.onDebridAutoSelectTorrentsFetched((e) => gigaDubFirst(e))
-    $app.onTorrentStreamAutoSelectTorrentsFetched((e) => gigaDubFirst(e))
+    })
+    $app.onTorrentStreamAutoSelectTorrentsFetched((e) => {
+        try {
+            const p = $store.get("giga.torPref")
+            const list = e.Torrents
+            if (p && p.lang && list && list.length > 1) {
+                const main = p.lang === "de" ? /german|deutsch|\bger\b|\bger[ ._-]?dub/i : /\beng(lish)?[ ._-]?dub|\bdubbed\b|\bdub\b/i
+                const both = /dual[ ._-]?audio|multi[ ._-]?audio|\bmulti\b|\bdual\b/i
+                const scored = []
+                for (let i = 0; i < list.length; i++) {
+                    const name = String((list[i] && list[i].name) || "")
+                    scored.push({ t: list[i], s: main.test(name) ? 2 : both.test(name) ? 1 : 0, i })
+                }
+                if (scored.some(x => x.s > 0)) {
+                    scored.sort((a, b) => (b.s - a.s) || (a.i - b.i))
+                    e.Torrents = scored.map(x => x.t)
+                }
+            }
+        } catch (err) { }
+        e.next()
+    })
 
     // Seanime's own "missed sequels" list: GIGA uses it instead of looking sequels up itself
     $app.onListMissedSequels((e) => {
@@ -211,6 +295,8 @@ function init() {
     $ui.register((ctx) => {
         // ---- health: last success / error per data source (G menu -> Health)
         const HEALTH = {}
+        const ttxt = (t, props) => tray.text(String(t == null ? "" : t), props)
+        const tbtn = (label, props) => tray.button(String(label == null || label === "" ? " " : label), props)
         function hOk(key, info) { HEALTH[key] = Object.assign(HEALTH[key] || {}, { ok: Date.now(), info: info || (HEALTH[key] && HEALTH[key].info) || "", err: "" }) }
         function hErr(key, e) { const h = HEALTH[key] = HEALTH[key] || {}; h.err = String(e).slice(0, 180); h.errAt = Date.now(); h.errs = (h.errs || 0) + 1; console.error("GIGA " + key + ": " + e) }
 
@@ -1179,7 +1265,7 @@ render();})();</script></body></html>`
         const listAdded = {}    // AniList id -> when it was added to your list (unix seconds)
         const listUpdated = {}  // AniList id -> last change to the entry, e.g. an episode watched (unix seconds)
         const listProgress = {} // AniList id -> episodes watched
-        function titleOf(m) { return (m && m.title && (m.title.userPreferred || m.title.english || m.title.romaji)) || ("#" + (m && m.id)) }
+        function titleOf(m) { return String((m && m.title && (m.title.userPreferred || m.title.english || m.title.romaji)) || ("#" + (m && m.id))) }
         async function loadLists(fresh) {
             try {
                 let col = fresh ? await alCall(() => $anilist.getAnimeCollection(true), "lo") : await $anilist.getAnimeCollection(false)
@@ -1959,27 +2045,27 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         const fDubOn = ctx.fieldRef(dub.enabled), fDubLang = ctx.fieldRef(dub.lang), fDubConf = ctx.fieldRef(dub.conf)
         const fDubPos = ctx.fieldRef(dub.pos), fDubColor = ctx.fieldRef(dub.color)
         const small = { style: { fontSize: ".75rem", opacity: ".6" } }
-        const heading = (t) => tray.text(t, { style: { fontWeight: "700", fontSize: ".8rem", marginTop: ".4rem", opacity: ".85" } })
+        const heading = (t) => ttxt(t, { style: { fontWeight: "700", fontSize: ".8rem", marginTop: ".4rem", opacity: ".85" } })
         function readyView() {
             const list = readyInGerman()
             const pages = Math.max(1, Math.ceil(list.length / READY_PAGE))
             if (readyPage >= pages) readyPage = pages - 1
             const start = readyPage * READY_PAGE
             const pager = pages > 1 ? tray.flex([
-                tray.button("‹ Prev", { intent: "gray-subtle", size: "sm", disabled: readyPage === 0,
+                tbtn("‹ Prev", { intent: "gray-subtle", size: "sm", disabled: readyPage === 0,
                     onClick: ctx.eventHandler("giga-ready-prev", () => { if (readyPage > 0) { readyPage--; tray.update() } }) }),
-                tray.text(`Page ${readyPage + 1} of ${pages}`, { style: { fontSize: ".75rem", opacity: ".7" } }),
-                tray.button("Next ›", { intent: "gray-subtle", size: "sm", disabled: readyPage >= pages - 1,
+                ttxt(`Page ${readyPage + 1} of ${pages}`, { style: { fontSize: ".75rem", opacity: ".7" } }),
+                tbtn("Next ›", { intent: "gray-subtle", size: "sm", disabled: readyPage >= pages - 1,
                     onClick: ctx.eventHandler("giga-ready-next", () => { if (readyPage < pages - 1) { readyPage++; tray.update() } }) }),
-            ], { gap: 2, style: { alignItems: "center", justifyContent: "space-between" } }) : tray.text("", small)
+            ], { gap: 2, style: { alignItems: "center", justifyContent: "space-between" } }) : ttxt("", small)
             return tray.stack([
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-1", () => { trayView = "main"; tray.update() }) }),
-                    tray.text("🇩🇪 Ready in German", { style: { fontWeight: "700" } }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-1", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("🇩🇪 Ready in German", { style: { fontWeight: "700" } }),
                 ], { gap: 2 }),
-                tray.text(listLoaded ? `${list.length} show${list.length === 1 ? "" : "s"} from Planning and Paused with a complete German dub` : "Loading your lists…", small),
+                ttxt(listLoaded ? `${list.length} show${list.length === 1 ? "" : "s"} from Planning and Paused with a complete German dub` : "Loading your lists…", small),
                 pager,
-                ...list.slice(start, start + READY_PAGE).map((it) => tray.button(it.title + " · " + it.eps + " ep" + (it.st === "PAUSED" ? " · paused" : ""), {
+                ...list.slice(start, start + READY_PAGE).map((it) => tbtn(it.title + " · " + it.eps + " ep" + (it.st === "PAUSED" ? " · paused" : ""), {
                     intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", width: "100%" },
                     onClick: ctx.eventHandler("giga-ready-" + it.id, () => openAnime(it.id)),
                 })),
@@ -1989,35 +2075,35 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
         function newDubsView() {
             return tray.stack([
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-2", () => { trayView = "main"; tray.update() }) }),
-                    tray.text("🔔 New German episodes", { style: { fontWeight: "700" } }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-2", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("🔔 New German episodes", { style: { fontWeight: "700" } }),
                 ], { gap: 2 }),
-                ...(newDubs.length ? newDubs.map((n) => tray.button(`${n.title} · ep ${n.from + 1}${n.to > n.from + 1 ? "–" + n.to : ""}${n.total ? " of " + n.total : ""}`, {
+                ...(newDubs.length ? newDubs.map((n) => tbtn(`${n.title} · ep ${n.from + 1}${n.to > n.from + 1 ? "–" + n.to : ""}${n.total ? " of " + n.total : ""}`, {
                     intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", width: "100%" },
                     onClick: ctx.eventHandler("giga-new-" + n.id, () => openAnime(n.id)),
-                })) : [tray.text("Nothing new yet. GIGA checks when Seanime starts.", small)]),
-                newDubs.length ? tray.button("Clear list", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-new-clear", () => {
+                })) : [ttxt("Nothing new yet. GIGA checks when Seanime starts.", small)]),
+                newDubs.length ? tbtn("Clear list", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-new-clear", () => {
                     newDubs = []; try { $storage.set("giga.newDubs", []) } catch (e) { }; tray.update()
-                }) }) : tray.text("", small),
-                tray.text("German data from " + germanUpdated, small),
+                }) }) : ttxt("", small),
+                ttxt("German data from " + germanUpdated, small),
             ], { gap: 2 })
         }
         function sequelsView() {
             return tray.stack([
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-3", () => { trayView = "main"; tray.update() }) }),
-                    tray.text("➡️ Sequels", { style: { fontWeight: "700" } }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-3", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("➡️ Sequels", { style: { fontWeight: "700" } }),
                 ], { gap: 2 }),
-                tray.text("Sequels of shows you finished that aren't on your lists yet.", small),
+                ttxt("Sequels of shows you finished that aren't on your lists yet.", small),
                 ...(sequels.length ? sequels.map((q) => tray.stack([
-                    tray.text(q.title + (q.de ? "  🇩🇪" : ""), { style: { fontWeight: "600", fontSize: ".85rem" } }),
-                    tray.text("after " + q.after + (q.format ? " · " + q.format : "") + (q.status === "NOT_YET_RELEASED" ? " · not out yet" : q.status === "RELEASING" ? " · airing" : ""), small),
+                    ttxt(q.title + (q.de ? "  🇩🇪" : ""), { style: { fontWeight: "600", fontSize: ".85rem" } }),
+                    ttxt("after " + q.after + (q.format ? " · " + q.format : "") + (q.status === "NOT_YET_RELEASED" ? " · not out yet" : q.status === "RELEASING" ? " · airing" : ""), small),
                     tray.flex([
-                        tray.button("+ Planning", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-seq-add-" + q.id, () => addSequelToPlanning(q.id)) }),
-                        tray.button("Open", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-seq-open-" + q.id, () => openAnime(q.id)) }),
-                        tray.button("Dismiss", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-seq-x-" + q.id, () => dismissSequel(q.id)) }),
+                        tbtn("+ Planning", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-seq-add-" + q.id, () => addSequelToPlanning(q.id)) }),
+                        tbtn("Open", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-seq-open-" + q.id, () => openAnime(q.id)) }),
+                        tbtn("Dismiss", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-seq-x-" + q.id, () => dismissSequel(q.id)) }),
                     ], { gap: 2 }),
-                ], { gap: 1, style: { padding: ".45rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } })) : [tray.text("Nothing yet. When you finish a show that has a sequel, it shows up here.", small)]),
+                ], { gap: 1, style: { padding: ".45rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } })) : [ttxt("Nothing yet. When you finish a show that has a sequel, it shows up here.", small)]),
             ], { gap: 2 })
         }
         let trayCheckGroup = "almost", trayCheckLen = "any", trayCheckPage = 0
@@ -2027,19 +2113,19 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
             const list = checkList(trayCheckGroup, trayCheckLen)
             const pages = Math.max(1, Math.ceil(list.length / 20))
             if (trayCheckPage >= pages) trayCheckPage = pages - 1
-            const btn = (label, on, go, id) => tray.button(label, { intent: on ? "primary" : "gray-subtle", size: "sm", onClick: ctx.eventHandler(id, () => { go(); trayCheckPage = 0; tray.update() }) })
+            const btn = (label, on, go, id) => tbtn(label, { intent: on ? "primary" : "gray-subtle", size: "sm", onClick: ctx.eventHandler(id, () => { go(); trayCheckPage = 0; tray.update() }) })
             const n = (g) => checkList(g, trayCheckLen).length
             const pager = pages > 1 ? tray.flex([
-                tray.button("‹ Prev", { intent: "gray-subtle", size: "sm", disabled: trayCheckPage === 0, onClick: ctx.eventHandler("giga-ck-prev", () => { if (trayCheckPage > 0) { trayCheckPage--; tray.update() } }) }),
-                tray.text(`Page ${trayCheckPage + 1} of ${pages}`, { style: { fontSize: ".75rem", opacity: ".7" } }),
-                tray.button("Next ›", { intent: "gray-subtle", size: "sm", disabled: trayCheckPage >= pages - 1, onClick: ctx.eventHandler("giga-ck-next", () => { if (trayCheckPage < pages - 1) { trayCheckPage++; tray.update() } }) }),
-            ], { gap: 2, style: { alignItems: "center", justifyContent: "space-between" } }) : tray.text("", small)
+                tbtn("‹ Prev", { intent: "gray-subtle", size: "sm", disabled: trayCheckPage === 0, onClick: ctx.eventHandler("giga-ck-prev", () => { if (trayCheckPage > 0) { trayCheckPage--; tray.update() } }) }),
+                ttxt(`Page ${trayCheckPage + 1} of ${pages}`, { style: { fontSize: ".75rem", opacity: ".7" } }),
+                tbtn("Next ›", { intent: "gray-subtle", size: "sm", disabled: trayCheckPage >= pages - 1, onClick: ctx.eventHandler("giga-ck-next", () => { if (trayCheckPage < pages - 1) { trayCheckPage++; tray.update() } }) }),
+            ], { gap: 2, style: { alignItems: "center", justifyContent: "space-between" } }) : ttxt("", small)
             const total = Object.keys(listStatus).filter(id => ["CURRENT", "REPEATING", "PAUSED"].indexOf(listStatus[id]) !== -1).length
             const done = Object.keys(checkInfo).length
             return tray.stack([
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-5", () => { trayView = "main"; tray.update() }) }),
-                    tray.text("✅ Watching checklist", { style: { fontWeight: "700" } }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-5", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("✅ Watching checklist", { style: { fontWeight: "700" } }),
                 ], { gap: 2 }),
                 tray.flex(CHECK_GROUPS.map(g => btn(g.label.replace(" (airing)", "") + " " + n(g.key), trayCheckGroup === g.key, () => { trayCheckGroup = g.key }, "giga-ck-g-" + g.key)), { gap: 1, style: { flexWrap: "wrap" } }),
                 tray.flex([
@@ -2050,14 +2136,14 @@ if(window.webview)window.webview.on("rel",function(x){render(x)});
                     btn("🇬🇧 English dub", checkEn, () => { checkEn = !checkEn }, "giga-ck-en"),
                     btn(hideBL ? "Boys' Love hidden" : "Hide Boys' Love", hideBL, () => { setHideBL(!hideBL); renderCheckPanel() }, "giga-ck-bl"),
                 ], { gap: 1, style: { flexWrap: "wrap" } }),
-                tray.text(!listLoaded ? "Loading your lists…" : done < total ? `Checking seasons… ${done} of ${total}` : "Several seasons (or 50+ episodes) count over the whole show, so the end of season 1 of 4 isn't \"almost done\".", small),
+                ttxt(!listLoaded ? "Loading your lists…" : done < total ? `Checking seasons… ${done} of ${total}` : "Several seasons (or 50+ episodes) count over the whole show, so the end of season 1 of 4 isn't \"almost done\".", small),
                 pager,
                 ...list.slice(trayCheckPage * 20, trayCheckPage * 20 + 20).map(x => tray.stack([
-                    tray.button(titleOf(x.m), { intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", width: "100%" },
+                    tbtn(titleOf(x.m), { intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", width: "100%" },
                         onClick: ctx.eventHandler("giga-ck-open-" + x.id, () => openAnime(x.id)) }),
-                    tray.text(checkLine(x), { style: { fontSize: ".72rem", opacity: ".65", paddingLeft: ".6rem" } }),
+                    ttxt(checkLine(x), { style: { fontSize: ".72rem", opacity: ".65", paddingLeft: ".6rem" } }),
                 ], { gap: 0 })),
-                list.length ? pager : tray.text(listLoaded && done >= total ? "Nothing here." : "", small),
+                list.length ? pager : ttxt(listLoaded && done >= total ? "Nothing here." : "", small),
             ], { gap: 2 })
         }
         // ---------------------------------------------------------------- Dub schedule (English dubs)
@@ -2455,21 +2541,21 @@ setInterval(render,60000);render()})();</script></body></html>`
             const deUp = (prefs.deSched && prefs.asStatus) ? deSchedItems().map(i => Object.assign({}, i, { de: true })) : []
             const upNext = dsItems.filter(i => !dsIsHidden(i.mediaId) && new Date(i.dateTime).getTime() > now).concat(deUp.filter(i => new Date(i.dateTime).getTime() > now))
                 .sort((a, b) => new Date(a.dateTime).getTime() - new Date(b.dateTime).getTime()).slice(0, 6)
-            const seg = (label, on, ev, fn) => tray.button(label, { intent: on ? "primary" : "gray-subtle", size: "sm", onClick: ctx.eventHandler(ev, fn) })
+            const seg = (label, on, ev, fn) => tbtn(label, { intent: on ? "primary" : "gray-subtle", size: "sm", onClick: ctx.eventHandler(ev, fn) })
             const items = [
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-ds", () => { trayView = "main"; tray.update() }) }),
-                    tray.button("↻", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds-refresh", () => dsForceRefresh()) }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-ds", () => { trayView = "main"; tray.update() }) }),
+                    tbtn("↻", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds-refresh", () => dsForceRefresh()) }),
                 ], { gap: 2 }),
-                tray.text("🎙️ Dub schedule", { style: { fontWeight: "700" } }),
-                tray.text(status, { style: { fontSize: ".72rem", opacity: st.phase === "error" ? "1" : ".6", color: st.phase === "error" ? "#f87171" : "inherit" } }),
+                ttxt("🎙️ Dub schedule", { style: { fontWeight: "700" } }),
+                ttxt(status, { style: { fontSize: ".72rem", opacity: st.phase === "error" ? "1" : ".6", color: st.phase === "error" ? "#f87171" : "inherit" } }),
                 heading("Up next"),
             ]
-            if (!upNext.length) items.push(tray.text("No upcoming dubs from your list.", { style: { fontSize: ".78rem", opacity: ".6" } }))
+            if (!upNext.length) items.push(ttxt("No upcoming dubs from your list.", { style: { fontSize: ".78rem", opacity: ".6" } }))
             upNext.forEach((n, i) => {
                 const de = GERMAN[String(n.mediaId)] && GERMAN[String(n.mediaId)][0] > 0 ? " · 🇩🇪" : ""
-                items.push(tray.button((n.de ? "🇩🇪 " : "🎙️ ") + n.title + " · Ep " + n.episodeNumber, { intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", whiteSpace: "normal", height: "auto", padding: ".35rem .5rem" }, onClick: ctx.eventHandler("giga-ds-open-" + i + "-" + n.mediaId, () => ctx.screen.navigateTo("/entry", { id: String(n.mediaId) })) }))
-                items.push(tray.text((n.de ? (n.premiere ? "German premiere · " : "") + "~" + dsWhen(n.dateTime).replace(/ \d\d:\d\d$/, "") + " (estimated)" : dsWhen(n.dateTime)) + (n.delayed ? " · Delayed" : "") + (n.isSeasonFinale ? " · Finale" : "") + (n.de ? "" : de), { style: { fontSize: ".72rem", opacity: ".6", marginTop: "-.2rem" } }))
+                items.push(tbtn((n.de ? "🇩🇪 " : "🎙️ ") + n.title + " · Ep " + n.episodeNumber, { intent: "gray-subtle", size: "sm", style: { justifyContent: "flex-start", textAlign: "left", whiteSpace: "normal", height: "auto", padding: ".35rem .5rem" }, onClick: ctx.eventHandler("giga-ds-open-" + i + "-" + n.mediaId, () => ctx.screen.navigateTo("/entry", { id: String(n.mediaId) })) }))
+                items.push(ttxt((n.de ? (n.premiere ? "German premiere · " : "") + "~" + dsWhen(n.dateTime).replace(/ \d\d:\d\d$/, "") + " (estimated)" : dsWhen(n.dateTime)) + (n.delayed ? " · Delayed" : "") + (n.isSeasonFinale ? " · Finale" : "") + (n.de ? "" : de), { style: { fontSize: ".72rem", opacity: ".6", marginTop: "-.2rem" } }))
             })
             items.push(
                 heading("Show on the schedule"),
@@ -2497,17 +2583,17 @@ setInterval(render,60000);render()})();</script></body></html>`
                 tray.switch("German dub episodes on the schedule (estimated)", { fieldRef: fDeSched }),
                 tray.switch("Alert me about German dub news", { fieldRef: fAsAlerts }),
             )
-            items.push(dsHidden.length ? heading("English dubs hidden for " + dsHidden.length + (dsHidden.length === 1 ? " show" : " shows")) : tray.text(""))
+            items.push(dsHidden.length ? heading("English dubs hidden for " + dsHidden.length + (dsHidden.length === 1 ? " show" : " shows")) : ttxt(""))
             dsHidden.forEach((id) => {
                 const m = listMedia[String(id)]
                 items.push(tray.flex([
-                    tray.text(m ? titleOf(m) : "AniList " + id, { style: { fontSize: ".78rem", flex: "1" } }),
-                    tray.button("Show", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds-unhide-" + id, () => dsSetHidden(id, false)) }),
+                    ttxt(m ? titleOf(m) : "AniList " + id, { style: { fontSize: ".78rem", flex: "1" } }),
+                    tbtn("Show", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds-unhide-" + id, () => dsSetHidden(id, false)) }),
                 ], { gap: 2 }))
             })
-            items.push(tray.text(st.shows + " shows being dubbed · " + dsItems.length + " dub episodes from your list" + (st.paused ? " · " + st.paused + " on hold" : ""), { style: { fontSize: ".7rem", opacity: ".5", marginTop: ".4rem" } }))
+            items.push(ttxt(st.shows + " shows being dubbed · " + dsItems.length + " dub episodes from your list" + (st.paused ? " · " + st.paused + " on hold" : ""), { style: { fontSize: ".7rem", opacity: ".5", marginTop: ".4rem" } }))
             const asN = Object.keys(AS_DE).length
-            items.push(tray.text("German dubs: " + asN + " shows on aniSearch" + (asApiAt ? " · live status " + new Date(asApiAt).toLocaleDateString("de-DE") : "") + (asUpdated ? " · updated " + asUpdated.split("-").reverse().join(".") : ""), { style: { fontSize: ".7rem", opacity: ".5" } }))
+            items.push(ttxt("German dubs: " + asN + " shows on aniSearch" + (asApiAt ? " · live status " + new Date(asApiAt).toLocaleDateString("de-DE") : "") + (asUpdated ? " · updated " + asUpdated.split("-").reverse().join(".") : ""), { style: { fontSize: ".7rem", opacity: ".5" } }))
             return tray.stack(items, { gap: 2 })
         }
 
@@ -2714,7 +2800,7 @@ setInterval(render,60000);render()})();</script></body></html>`
         }
 
         // ---- Seanime version guard
-        const GIGA_VERSION = "1.24.0"
+        const GIGA_VERSION = "1.24.1"
         const GIGA_MIN = "3.10.6" // fixes crashes when plugins edit collections (#1011)
         let seaVer = ""
         try { seaVer = String($app.getVersion() || "") } catch (e) { }
@@ -2831,12 +2917,12 @@ setInterval(render,60000);render()})();</script></body></html>`
             const small = { style: { fontSize: ".75rem", opacity: ".7" } }
             const row = (name, h) => tray.stack([
                 tray.flex([
-                    tray.text((h && h.err && (!h.ok || h.errAt > h.ok)) ? "🔴" : (h && h.ok) ? "🟢" : "⚪", { style: { fontSize: ".8rem" } }),
-                    tray.text(name, { style: { fontWeight: "600", fontSize: ".8rem", flex: "1" } }),
-                    tray.text(h && h.ok ? ago(h.ok) : "not loaded yet", small),
+                    ttxt((h && h.err && (!h.ok || h.errAt > h.ok)) ? "🔴" : (h && h.ok) ? "🟢" : "⚪", { style: { fontSize: ".8rem" } }),
+                    ttxt(name, { style: { fontWeight: "600", fontSize: ".8rem", flex: "1" } }),
+                    ttxt(h && h.ok ? ago(h.ok) : "not loaded yet", small),
                 ], { gap: 2, style: { alignItems: "center" } }),
-                h && h.info ? tray.text(h.info, small) : tray.text("", small),
-                h && h.err && (!h.ok || h.errAt > h.ok) ? tray.text("Last error (" + ago(h.errAt) + "): " + h.err, { style: { fontSize: ".72rem", color: "#fca5a5" } }) : tray.text("", small),
+                h && h.info ? ttxt(h.info, small) : ttxt("", small),
+                h && h.err && (!h.ok || h.errAt > h.ok) ? ttxt("Last error (" + ago(h.errAt) + "): " + h.err, { style: { fontSize: ".72rem", color: "#fca5a5" } }) : ttxt("", small),
             ], { gap: 0, style: { padding: ".35rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } })
             const now = Date.now()
             const recent = alq.stamps.filter(t => now - t < AL_WINDOW).length
@@ -2845,24 +2931,24 @@ setInterval(render,60000);render()})();</script></body></html>`
             const others = Object.keys(HEALTH).filter(k => sources.indexOf(k) === -1 && HEALTH[k].err)
             return tray.stack([
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-h", () => { trayView = "main"; tray.update() }) }),
-                    tray.text("🩺 Health", { style: { fontWeight: "700" } }),
-                    tray.button("Refresh", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-h-ref", () => tray.update()) }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-h", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("🩺 Health", { style: { fontWeight: "700" } }),
+                    tbtn("Refresh", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-h-ref", () => tray.update()) }),
                 ], { gap: 2 }),
-                tray.text("Seanime " + (seaVer || "?") + (verOk ? " ✓" : " — older than " + GIGA_MIN + ", please update Seanime") + " · GIGA " + GIGA_VERSION + " · refreshes: " + (cronMode === "cron" ? "Seanime scheduler" : "timers"), small),
+                ttxt("Seanime " + (seaVer || "?") + (verOk ? " ✓" : " — older than " + GIGA_MIN + ", please update Seanime") + " · GIGA " + GIGA_VERSION + " · refreshes: " + (cronMode === "cron" ? "Seanime scheduler" : "timers"), small),
                 ...sources.map(k => row(LABEL[k] || k, HEALTH[k])),
                 tray.stack([
-                    tray.text("AniList queue", { style: { fontWeight: "600", fontSize: ".8rem" } }),
-                    tray.text(recent + " of " + AL_BUDGET + " requests in the last minute · " + (alq.hi.length + alq.lo.length) + " waiting · " + alq.calls + " since start" +
+                    ttxt("AniList queue", { style: { fontWeight: "600", fontSize: ".8rem" } }),
+                    ttxt(recent + " of " + AL_BUDGET + " requests in the last minute · " + (alq.hi.length + alq.lo.length) + " waiting · " + alq.calls + " since start" +
                         (alq.limited ? " · rate limited " + alq.limited + "× (last " + ago(alq.lastLimit) + ")" : "") + (alq.pausedUntil > now ? " · paused until " + new Date(alq.pausedUntil).toLocaleTimeString("de-DE") : ""), small),
-                    alq.lastErr ? tray.text("Last error: " + alq.lastErr, { style: { fontSize: ".72rem", color: "#fca5a5" } }) : tray.text("", small),
+                    alq.lastErr ? ttxt("Last error: " + alq.lastErr, { style: { fontSize: ".72rem", color: "#fca5a5" } }) : ttxt("", small),
                 ], { gap: 0, style: { padding: ".35rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } }),
-                tray.text("Giving way: " + (prefs.giveWay ? (yieldOrder ? "watch order (" + yieldOrder + ") · " : "") + (yieldBadges ? yieldBadges + " English cover badges · " : "") + (nativeSeqUsed ? "sequels from Seanime" : "sequels: own check (Seanime's list not seen yet)") : "off"), small),
-                tray.text("Right-click menus: " + (cardMenus.length ? "ready" : "not available in this Seanime") + " · Dub tab: " + (epTabOk ? "ready" : "not available") + " · Discover rows: " + (discView ? "ready" : "not available"), small),
-                tray.text("Missing episodes hidden (not in your dub yet): " + (Number($store.get("giga.dubMissingHidden")) || 0) + " · Tonight page: " + (tonightView ? "ready" : "not available"), small),
-                tray.text("aniSearch vs AniWorld disagreements on your list: " + Object.keys(listStatus).filter(id => { try { return dubRecord(id).disagree } catch (e) { return false } }).length, small),
-                ...others.map(k => tray.text(k + ": " + HEALTH[k].err + " (" + ago(HEALTH[k].errAt) + ")", { style: { fontSize: ".72rem", color: "#fca5a5" } })),
-                tray.button("Copy report", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-h-copy", () => {
+                ttxt("Giving way: " + (prefs.giveWay ? (yieldOrder ? "watch order (" + yieldOrder + ") · " : "") + (yieldBadges ? yieldBadges + " English cover badges · " : "") + (nativeSeqUsed ? "sequels from Seanime" : "sequels: own check (Seanime's list not seen yet)") : "off"), small),
+                ttxt("Right-click menus: " + (cardMenus.length ? "ready" : "not available in this Seanime") + " · Dub tab: " + (epTabOk ? "ready" : "not available") + " · Discover rows: " + (discView ? "ready" : "not available"), small),
+                ttxt("Missing episodes hidden (not in your dub yet): " + (Number($store.get("giga.dubMissingHidden")) || 0) + " · Tonight page: " + (tonightView ? "ready" : "not available"), small),
+                ttxt("aniSearch vs AniWorld disagreements on your list: " + Object.keys(listStatus).filter(id => { try { return dubRecord(id).disagree } catch (e) { return false } }).length, small),
+                ...others.map(k => ttxt(k + ": " + HEALTH[k].err + " (" + ago(HEALTH[k].errAt) + ")", { style: { fontSize: ".72rem", color: "#fca5a5" } })),
+                tbtn("Copy report", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-h-copy", () => {
                     const lines = ["GIGA " + GIGA_VERSION + " · Seanime " + seaVer + " · " + cronMode]
                     for (const k in HEALTH) { const h = HEALTH[k]; lines.push(k + ": ok " + ago(h.ok) + (h.info ? " (" + h.info + ")" : "") + (h.err ? " · err " + ago(h.errAt) + ": " + h.err : "")) }
                     lines.push("AniList: " + alq.calls + " calls, " + alq.limited + " limited" + (alq.lastErr ? ", last error: " + alq.lastErr : ""))
@@ -2997,19 +3083,19 @@ setInterval(render,60000);render()})();</script></body></html>`
             const list = binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING")
             return tray.stack([
                 tray.flex([
-                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-b", () => { trayView = "main"; tray.update() }) }),
-                    tray.text("🍿 Ready to binge", { style: { fontWeight: "700" } }),
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-b", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("🍿 Ready to binge", { style: { fontWeight: "700" } }),
                 ], { gap: 2 }),
-                tray.text("Paused or Planning shows whose German or English dub is now complete.", small),
+                ttxt("Paused or Planning shows whose German or English dub is now complete.", small),
                 ...(list.length ? list.map(x => {
                     const m = listMedia[x.id]
                     return tray.flex([
-                        tray.text((x.lang === "de" ? "🇩🇪 " : "🇬🇧 ") + (m ? titleOf(m) : x.id) + " · " + (listStatus[x.id] === "PAUSED" ? "Paused" : "Planning"), { style: { fontSize: ".8rem", flex: "1" } }),
-                        tray.button("Open", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-b-open-" + x.id + x.lang, () => ctx.screen.navigateTo("/entry", { id: x.id })) }),
-                        tray.button("Move to Watching", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-b-mv-" + x.id + x.lang, () => moveToWatching(x.id)) }),
-                        tray.button("✕", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-b-x-" + x.id + x.lang, () => { binge = binge.filter(y => !(y.id === x.id && y.lang === x.lang)); try { $storage.set("giga.binge", binge) } catch (e) { } tray.update() }) }),
+                        ttxt((x.lang === "de" ? "🇩🇪 " : "🇬🇧 ") + (m ? titleOf(m) : x.id) + " · " + (listStatus[x.id] === "PAUSED" ? "Paused" : "Planning"), { style: { fontSize: ".8rem", flex: "1" } }),
+                        tbtn("Open", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-b-open-" + x.id + x.lang, () => ctx.screen.navigateTo("/entry", { id: x.id })) }),
+                        tbtn("Move to Watching", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-b-mv-" + x.id + x.lang, () => moveToWatching(x.id)) }),
+                        tbtn("✕", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-b-x-" + x.id + x.lang, () => { binge = binge.filter(y => !(y.id === x.id && y.lang === x.lang)); try { $storage.set("giga.binge", binge) } catch (e) { } tray.update() }) }),
                     ], { gap: 1, style: { alignItems: "center" } })
-                }) : [tray.text("Nothing yet. When a dub finishes for a Paused or Planning show, it shows up here.", small)]),
+                }) : [ttxt("Nothing yet. When a dub finishes for a Paused or Planning show, it shows up here.", small)]),
             ], { gap: 2 })
         }
 
@@ -3093,7 +3179,10 @@ if(window.webview)window.webview.on("disc",function(x){render(x)});
                     const d = new Date(), season = SEAS[Math.floor(d.getUTCMonth() / 3)], year = d.getUTCFullYear()
                     const out = []
                     for (const st of [["RELEASING"], ["FINISHED"]]) {
-                        const res = await alCall(() => $anilist.listAnime(1, undefined, 50, ["POPULARITY_DESC"], st, undefined, undefined, st[0] === "RELEASING" ? undefined : season, st[0] === "RELEASING" ? undefined : year, undefined, false), "lo")
+                        const q = st[0] === "RELEASING"
+                            ? "query { Page(perPage: 50) { media(type: ANIME, status: RELEASING, sort: POPULARITY_DESC, isAdult: false) { id status episodes title { userPreferred romaji english } coverImage { large medium } } } }"
+                            : "query ($s: MediaSeason, $y: Int) { Page(perPage: 50) { media(type: ANIME, season: $s, seasonYear: $y, sort: POPULARITY_DESC, isAdult: false) { id status episodes title { userPreferred romaji english } coverImage { large medium } } } }"
+                        const res = await alCall(() => $anilist.customQuery({ query: q, variables: st[0] === "RELEASING" ? {} : { s: season, y: year } }, ""), "lo")
                         const media = (res && res.Page && res.Page.media) || (res && res.page && res.page.media) || []
                         for (let i = 0; i < media.length; i++) {
                             const m = media[i]
@@ -3429,37 +3518,37 @@ if(window.webview)window.webview.on("tonight",function(x){render(x)});
         try { if (cronMode === "cron" && !ctx.cron.hasStarted()) ctx.cron.start() } catch (e) { hErr("cron", e) }
 
         tray.render(() => trayView === "dubs" ? dubsView() : trayView === "check" ? checkView() : trayView === "ready" ? readyView() : trayView === "new" ? newDubsView() : trayView === "sequels" ? sequelsView() : trayView === "health" ? healthView() : trayView === "binge" ? bingeView() : tray.stack([
-            tray.text("GIGA", { style: { fontWeight: "700", fontSize: "1rem" } }),
+            ttxt("GIGA", { style: { fontWeight: "700", fontSize: "1rem" } }),
             tray.flex([
-                prefs.ready ? tray.button("🇩🇪 Ready in German", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ready", () => { trayView = "ready"; readyPage = 0; tray.update() }) }) : tray.text(""),
-                prefs.alerts ? tray.button("🔔 New" + (newDubs.length ? " (" + newDubs.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-new", () => { trayView = "new"; tray.update() }) }) : tray.text(""),
-                prefs.dsOn ? tray.button("🎙️ Dub schedule", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds", () => { trayView = "dubs"; tray.update() }) }) : tray.text(""),
-                prefs.checklist ? tray.button("✅ Checklist", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-check", () => { trayView = "check"; trayCheckPage = 0; computeAllChecks(); tray.update() }) }) : tray.text(""),
-                prefs.sequels ? tray.button("➡️ Sequels" + (sequels.length ? " (" + sequels.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-sequels", () => { trayView = "sequels"; tray.update() }) }) : tray.text(""),
-                prefs.dubDone ? tray.button("🍿 Ready to binge" + (binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length ? " (" + binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-binge", () => { trayView = "binge"; tray.update() }) }) : tray.text(""),
-                tray.button("📅 Copy dub calendar", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ics", () => copyIcs()) }),
-                tray.button("🩺 Health", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-health", () => { trayView = "health"; tray.update() }) }),
+                prefs.ready ? tbtn("🇩🇪 Ready in German", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ready", () => { trayView = "ready"; readyPage = 0; tray.update() }) }) : ttxt(""),
+                prefs.alerts ? tbtn("🔔 New" + (newDubs.length ? " (" + newDubs.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-new", () => { trayView = "new"; tray.update() }) }) : ttxt(""),
+                prefs.dsOn ? tbtn("🎙️ Dub schedule", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds", () => { trayView = "dubs"; tray.update() }) }) : ttxt(""),
+                prefs.checklist ? tbtn("✅ Checklist", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-check", () => { trayView = "check"; trayCheckPage = 0; computeAllChecks(); tray.update() }) }) : ttxt(""),
+                prefs.sequels ? tbtn("➡️ Sequels" + (sequels.length ? " (" + sequels.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-sequels", () => { trayView = "sequels"; tray.update() }) }) : ttxt(""),
+                prefs.dubDone ? tbtn("🍿 Ready to binge" + (binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length ? " (" + binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-binge", () => { trayView = "binge"; tray.update() }) }) : ttxt(""),
+                tbtn("📅 Copy dub calendar", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ics", () => copyIcs()) }),
+                tbtn("🩺 Health", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-health", () => { trayView = "health"; tray.update() }) }),
             ], { gap: 2, style: { flexWrap: "wrap" } }),
             tray.flex([
-                tray.button("🎲 Surprise me", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-surprise-planning", () => surprise(["PLANNING"])) }),
-                tray.button("🎲 Any list", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-surprise-any", () => surprise(null)) }),
+                tbtn("🎲 Surprise me", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-surprise-planning", () => surprise(["PLANNING"])) }),
+                tbtn("🎲 Any list", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-surprise-any", () => surprise(null)) }),
             ], { gap: 2 }),
-            tray.text("Surprise me opens a random anime from your Planning list.", { style: { fontSize: ".75rem", opacity: ".6" } }),
+            ttxt("Surprise me opens a random anime from your Planning list.", { style: { fontSize: ".75rem", opacity: ".6" } }),
             tray.switch("German dub badges", { fieldRef: fGerman }),
-            tray.button("Show hidden German dub pills again", { intent: "gray-subtle", size: "sm",
+            tbtn("Show hidden German dub pills again", { intent: "gray-subtle", size: "sm",
                 onClick: ctx.eventHandler("giga-unhide-all", () => { unhidePill(""); ctx.toast.success("All German dub pills are shown again") }) }),
             tray.switch("Dub badges on covers", { fieldRef: fDubOn }),
             tray.select("Dub language", { options: DUB_LANGS.map(l => ({ label: l[0].toUpperCase() + l.slice(1), value: l })), fieldRef: fDubLang }),
             tray.select("Confidence", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fDubConf }),
             tray.select("Badge position", { options: [{ label: "Beside (left)", value: "beside" }, { label: "Below", value: "below" }], fieldRef: fDubPos }),
             tray.select("Badge color", { options: [{ label: "Default (Indigo)", value: "default" }, { label: "Green", value: "green" }, { label: "Red", value: "red" }, { label: "Blue", value: "blue" }, { label: "Orange", value: "orange" }], fieldRef: fDubColor }),
-            tray.button("Save & reload dub badges", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-dub-save", () => {
+            tbtn("Save & reload dub badges", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-dub-save", () => {
                 const langChanged = fDubLang.current !== dub.lang || fDubConf.current !== dub.conf
                 dub.enabled = fDubOn.current; dub.lang = fDubLang.current; dub.conf = fDubConf.current; dub.pos = fDubPos.current; dub.color = fDubColor.current
                 try { $storage.set("giga.dub", dub) } catch (e) { }
                 if (langChanged || !dubReady) loadDubData(); else resetCoverBadges()
             }) }),
-            tray.text("Dub data: " + dubStatus + " · MyDubList (CC BY 4.0)", { style: { fontSize: ".72rem", opacity: ".6" } }),
+            ttxt("Dub data: " + dubStatus + " · MyDubList (CC BY 4.0)", { style: { fontSize: ".72rem", opacity: ".6" } }),
             heading("Torrents"),
             tray.switch("Torrent filter chips", { fieldRef: fFilters }),
             tray.switch("✨ Pick for me button", { fieldRef: fPick }),
@@ -3488,11 +3577,11 @@ if(window.webview)window.webview.on("tonight",function(x){render(x)});
             tray.switch("Dub catch-up plans (Tonight page)", { fieldRef: fPlanner }),
             tray.switch("Dub stats by language (Tonight page)", { fieldRef: fStats }),
             tray.select("Auto-picked torrents: prefer dub audio", { options: [{ label: "Off", value: "off" }, { label: "Auto (German if dubbed, else English)", value: "auto" }, { label: "German", value: "german" }, { label: "English", value: "english" }], fieldRef: fTor }),
-            tray.text("AnimeSchedule (optional): paste your own app token from animeschedule.net → Settings → API for exact English dub times and delays. It's stored only in your Seanime." + (safeGet("giga.aschToken") ? " A token is saved." : ""), small),
+            ttxt("AnimeSchedule (optional): paste your own app token from animeschedule.net → Settings → API for exact English dub times and delays. It's stored only in your Seanime." + (safeGet("giga.aschToken") ? " A token is saved." : ""), small),
             tray.input({ placeholder: "AnimeSchedule app token", fieldRef: fAschToken }),
-            tray.button(safeGet("giga.aschToken") ? "Save / replace token (empty = remove)" : "Save token", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-asch-save", () => saveAschToken()) }),
+            tbtn(safeGet("giga.aschToken") ? "Save / replace token (empty = remove)" : "Save token", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-asch-save", () => saveAschToken()) }),
             tray.select("English dub confidence (MyDubList)", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fEnConf }),
-            tray.text("Don't like 1.6? Every new feature has a switch above. Full rollback: see the GIGA README.", small),
+            ttxt("Don't like 1.6? Every new feature has a switch above. Full rollback: see the GIGA README.", small),
         ], { gap: 3 }))
 
         // ---------------------------------------------------------------- observers
