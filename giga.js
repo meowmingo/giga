@@ -2800,7 +2800,7 @@ setInterval(render,60000);render()})();</script></body></html>`
         }
 
         // ---- Seanime version guard
-        const GIGA_VERSION = "1.24.2"
+        const GIGA_VERSION = "1.24.3"
         const GIGA_MIN = "3.10.6" // fixes crashes when plugins edit collections (#1011)
         let seaVer = ""
         try { seaVer = String($app.getVersion() || "") } catch (e) { }
@@ -3365,8 +3365,8 @@ if(window.webview)window.webview.on("disc",function(x){render(x)});
         // ---- Tonight: its own page in the sidebar
         const MOON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
         const TONIGHT_HTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
-html{color-scheme:dark}*{box-sizing:border-box}
-body{margin:0;padding:24px 28px 40px;background:transparent;color:#ececf1;font:13px/1.4 Inter,system-ui,"Segoe UI",sans-serif}
+html{color-scheme:dark;height:100%;overflow-y:auto}*{box-sizing:border-box}
+body{margin:0;min-height:100%;padding:24px 28px 40px;background:transparent;color:#ececf1;font:13px/1.4 Inter,system-ui,"Segoe UI",sans-serif}
 h1{margin:0 0 2px;font-size:26px;font-weight:700}.sub{color:rgba(236,236,241,.5);margin-bottom:18px}
 h2{margin:26px 0 10px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:rgba(236,236,241,.45)}
 .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
@@ -3413,12 +3413,13 @@ if(window.webview)window.webview.on("tonight",function(x){render(x)});
         let tonightView = null, tonightFilter = "all"
         const tonightState = ctx.state({})
         try {
-            tonightView = ctx.newWebview({ slot: "screen", fullWidth: true, sidebar: { label: "Tonight", icon: MOON }, hidden: !prefs.tonight })
+            tonightView = ctx.newWebview({ slot: "screen", fullWidth: true, height: "calc(100vh - 16px)", sidebar: { label: "Tonight", icon: MOON }, hidden: !prefs.tonight })
             tonightView.channel.sync("tonight", tonightState)
             tonightView.channel.on("open", (d) => { if (d && d.id) ctx.screen.navigateTo("/entry", { id: String(d.id) }) })
             tonightView.channel.on("stream", (d) => { if (d && d.id) ctx.screen.navigateTo("/entry", { id: String(d.id), tab: "onlinestream" }) })
             tonightView.channel.on("filter", (d) => { tonightFilter = String((d && d.key) || "all"); pushTonight() })
             tonightView.setContent(() => TONIGHT_HTML)
+            try { tonightView.onMount(() => pushTonight()) } catch (e) { }
         } catch (e) { hErr("tonight", e) }
         function planFor(id, r) {
             // catch-up: how long until the running dub is done, and how to watch alongside it
