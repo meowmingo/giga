@@ -1,7 +1,7 @@
 {
   "id": "giga",
   "name": "GIGA",
-  "version": "1.23.1",
+  "version": "1.24.0",
   "type": "plugin",
   "language": "javascript",
   "lang": "multi",
@@ -20,9 +20,10 @@
         "networkAccess": {
           "allowedDomains": [
             "raw.githubusercontent.com",
-            "api.anisearch.com"
+            "api.anisearch.com",
+            "animeschedule.net"
           ],
-          "reasoning": "Downloads the MyDubList dub lists and GIGA's own German dub data (meowmingo/GIGA) from GitHub, and once a day aniSearch's official dubbing status list (api.anisearch.com)."
+          "reasoning": "Downloads the MyDubList dub lists and GIGA's own German dub data (meowmingo/GIGA) from GitHub, once a day aniSearch's official dubbing status list (api.anisearch.com), and, only if you enter your own AnimeSchedule token, the English dub timetable from animeschedule.net."
         }
       }
     }

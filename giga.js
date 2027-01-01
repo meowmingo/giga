@@ -168,6 +168,30 @@ function init() {
         e.next()
     })
 
+    // Dub-first torrents: when Seanime auto-picks a torrent, releases with the dub's audio go first (nothing is removed)
+    function gigaDubFirst(e) {
+        try {
+            const p = $store.get("giga.torPref")
+            const list = e.Torrents
+            if (p && p.lang && list && list.length > 1) {
+                const main = p.lang === "de" ? /german|deutsch|\bger\b|\bger[ ._-]?dub/i : /\beng(lish)?[ ._-]?dub|\bdubbed\b|\bdub\b/i
+                const both = /dual[ ._-]?audio|multi[ ._-]?audio|\bmulti\b|\bdual\b/i
+                const scored = []
+                for (let i = 0; i < list.length; i++) {
+                    const name = String((list[i] && list[i].name) || "")
+                    scored.push({ t: list[i], s: main.test(name) ? 2 : both.test(name) ? 1 : 0, i })
+                }
+                if (scored.some(x => x.s > 0)) {
+                    scored.sort((a, b) => (b.s - a.s) || (a.i - b.i))
+                    e.Torrents = scored.map(x => x.t)
+                }
+            }
+        } catch (err) { }
+        e.next()
+    }
+    $app.onDebridAutoSelectTorrentsFetched((e) => gigaDubFirst(e))
+    $app.onTorrentStreamAutoSelectTorrentsFetched((e) => gigaDubFirst(e))
+
     // Seanime's own "missed sequels" list: GIGA uses it instead of looking sequels up itself
     $app.onListMissedSequels((e) => {
         try {
@@ -196,7 +220,7 @@ function init() {
         const ANISEARCH_DUB = new Set([1,5,6,7,15,19,20,21,24,26,27,30,31,32,33,43,44,46,47,48,49,50,51,52,54,59,60,63,64,66,67,68,71,72,90,93,97,98,109,117,121,134,142,145,147,149,150,152,154,155,156,157,161,163,164,165,166,167,174,177,182,189,190,191,192,198,199,202,203,205,206,207,208,210,211,213,214,222,223,225,226,227,235,236,237,239,240,243,249,256,257,267,268,269,270,272,274,283,287,288,297,298,302,303,304,306,307,310,317,320,321,322,323,329,336,338,339,342,345,350,351,355,365,366,368,371,372,377,380,381,382,385,387,389,393,401,405,412,415,416,417,418,420,430,431,433,437,438,441,442,448,449,450,451,452,457,459,460,461,462,463,464,465,467,468,481,484,486,492,493,499,502,507,512,513,514,517,522,523,527,528,530,531,532,534,535,536,537,539,540,543,544,548,551,552,565,570,571,572,578,585,588,594,595,596,597,599,603,617,618,620,629,647,659,669,673,678,732,734,736,740,741,743,746,747,753,755,759,770,777,779,780,781,790,792,793,801,807,808,811,812,813,824,828,830,849,853,856,857,859,861,866,867,868,869,870,874,875,877,883,885,887,888,889,891,892,894,895,896,897,898,899,900,901,902,903,904,905,906,907,916,917,934,935,936,937,942,953,958,963,969,972,985,986,987,996,997,1003,1006,1016,1029,1030,1031,1033,1034,1048,1049,1050,1051,1078,1079,1080,1081,1084,1095,1096,1101,1107,1108,1117,1118,1119,1120,1121,1122,1132,1138,1140,1143,1146,1148,1157,1164,1167,1170,1171,1172,1175,1182,1191,1194,1195,1208,1209,1210,1212,1217,1224,1232,1239,1240,1245,1247,1248,1251,1252,1256,1261,1269,1279,1285,1286,1292,1303,1313,1327,1331,1333,1335,1339,1344,1350,1352,1357,1358,1359,1361,1362,1363,1364,1365,1366,1367,1371,1374,1383,1384,1386,1388,1390,1401,1403,1412,1417,1419,1430,1434,1436,1438,1441,1444,1448,1456,1462,1469,1470,1471,1474,1475,1476,1477,1478,1479,1487,1498,1499,1505,1506,1510,1512,1519,1520,1521,1526,1527,1530,1531,1533,1535,1538,1546,1548,1550,1559,1564,1565,1566,1572,1575,1582,1614,1619,1638,1645,1663,1665,1668,1669,1675,1681,1685,1686,1689,1696,1699,1702,1709,1723,1726,1731,1732,1735,1760,1761,1763,1767,1770,1773,1774,1777,1784,1788,1793,1794,1795,1796,1797,1798,1815,1816,1817,1818,1821,1822,1827,1829,1834,1840,1853,1862,1887,1889,1894,1896,1904,1906,1943,1951,1956,1957,1972,2000,2001,2021,2025,2030,2033,2041,2055,2107,2116,2127,2134,2136,2142,2144,2145,2148,2151,2154,2156,2163,2167,2171,2174,2178,2185,2189,2191,2201,2221,2224,2225,2226,2231,2236,2240,2262,2264,2265,2273,2275,2276,2279,2281,2282,2286,2298,2311,2313,2324,2325,2331,2332,2333,2334,2343,2352,2353,2357,2359,2360,2361,2368,2371,2373,2385,2386,2395,2397,2404,2418,2420,2427,2430,2432,2433,2434,2436,2438,2448,2449,2460,2472,2476,2480,2486,2487,2490,2530,2533,2539,2542,2543,2544,2545,2546,2547,2548,2549,2551,2553,2554,2556,2557,2558,2559,2561,2565,2566,2567,2568,2569,2570,2571,2572,2573,2574,2575,2576,2577,2578,2579,2581,2588,2589,2593,2594,2611,2612,2618,2623,2685,2746,2755,2759,2783,2787,2788,2793,2813,2814,2815,2822,2823,2824,2826,2827,2831,2836,2841,2842,2847,2848,2858,2864,2868,2869,2870,2872,2873,2882,2884,2889,2890,2892,2904,2905,2912,2913,2917,2933,2936,2941,2952,2956,2959,2961,2962,2966,2969,2979,2993,3010,3012,3024,3027,3043,3048,3053,3054,3056,3062,3063,3070,3078,3086,3088,3089,3092,3093,3108,3110,3112,3132,3138,3140,3162,3186,3194,3199,3201,3220,3231,3254,3286,3302,3307,3312,3313,3315,3317,3323,3324,3328,3342,3354,3367,3385,3396,3402,3403,3428,3434,3442,3446,3454,3455,3457,3478,3485,3488,3508,3526,3527,3529,3532,3536,3537,3541,3542,3543,3556,3562,3563,3564,3576,3581,3584,3586,3588,3624,3648,3652,3667,3680,3710,3711,3712,3720,3723,3751,3752,3755,3757,3760,3761,3782,3783,3784,3785,3786,3791,3809,3810,3812,3826,3828,3836,3842,3843,3847,3848,3895,3896,3908,3918,3919,3922,3927,3940,3941,3942,3944,3953,3970,3995,4000,4026,4059,4060,4061,4063,4083,4084,4087,4094,4106,4138,4155,4164,4178,4181,4182,4196,4199,4214,4224,4246,4260,4280,4282,4312,4358,4437,4447,4468,4472,4481,4492,4498,4513,4514,4515,4581,4584,4599,4607,4614,4615,4616,4644,4653,4654,4672,4675,4699,4700,4718,4729,4731,4752,4763,4765,4775,4800,4814,4817,4822,4824,4835,4898,4901,4948,4962,4970,4991,5006,5025,5027,5034,5042,5081,5084,5090,5098,5108,5114,5136,5167,5178,5194,5204,5205,5211,5256,5277,5285,5291,5306,5321,5333,5337,5341,5355,5356,5383,5423,5455,5460,5496,5530,5542,5565,5611,5630,5649,5680,5681,5686,5687,5764,5890,5924,5958,5962,5998,6007,6033,6046,6072,6114,6115,6120,6127,6172,6178,6205,6211,6213,6286,6325,6344,6351,6372,6381,6392,6421,6467,6531,6547,6558,6572,6581,6593,6609,6610,6634,6637,6671,6675,6685,6690,6695,6702,6707,6746,6747,6793,6811,6855,6862,6867,6875,6877,6880,6899,6918,6919,6920,6922,6927,6951,6954,7004,7054,7088,7162,7178,7252,7264,7265,7279,7311,7314,7334,7336,7472,7580,7593,7625,7674,7695,7711,7729,7779,7791,7817,7858,7897,8039,8074,8115,8142,8240,8245,8246,8247,8277,8293,8310,8373,8407,8410,8425,8438,8460,8487,8494,8507,8584,8624,8764,8841,8861,8937,8963,8964,8993,8995,9041,9107,9135,9181,9253,9289,9332,9355,9362,9365,9366,9367,9479,9488,9513,9515,9544,9548,9549,9575,9617,9734,9737,9744,9756,9760,9917,9919,9926,9936,9941,9963,9989,10015,10029,10067,10076,10087,10162,10259,10330,10370,10389,10417,10418,10483,10490,10589,10620,10659,10681,10686,10702,10719,10721,10740,10763,10790,10793,10794,10863,11005,11061,11077,11111,11113,11123,11177,11255,11266,11285,11307,11319,11359,11433,11441,11499,11553,11577,11617,11633,11697,11701,11705,11737,11741,11743,11755,11757,11759,11763,11771,11887,11969,11981,12029,12049,12117,12189,12191,12355,12413,12445,12449,12467,12477,12549,12671,12715,12859,12917,12967,12979,13161,13201,13203,13215,13231,13239,13271,13331,13333,13357,13365,13391,13469,13601,13663,13667,13759,14027,14075,14093,14123,14131,14175,14189,14345,14355,14467,14513,14629,14657,14669,14713,14719,14735,14741,14751,14813,14829,14837,14967,15037,15039,15119,15225,15227,15323,15335,15377,15411,15451,15489,15565,15583,15809,15811,15813,15847,16001,16049,16067,16201,16239,16397,16417,16498,16512,16560,16570,16592,16662,16664,16678,16680,16694,16762,16782,16870,16894,16904,16916,16934,17115,17157,17265,17269,17641,17657,17821,17831,17873,17895,17909,17919,18001,18115,18151,18153,18247,18273,18277,18325,18397,18411,18429,18441,18507,18617,18619,18671,18679,18851,18893,18897,19099,19103,19109,19115,19123,19163,19255,19291,19365,19429,19603,19815,19951,19957,19959,20021,20057,20159,20442,20447,20455,20457,20458,20461,20462,20464,20467,20474,20485,20496,20506,20513,20514,20515,20519,20520,20521,20527,20534,20540,20546,20552,20553,20555,20572,20574,20588,20590,20594,20602,20603,20605,20606,20613,20614,20615,20617,20623,20626,20628,20629,20631,20632,20635,20638,20643,20644,20646,20650,20657,20661,20665,20666,20668,20670,20671,20677,20678,20683,20690,20695,20698,20701,20704,20705,20709,20711,20712,20714,20719,20724,20725,20727,20730,20741,20745,20750,20754,20755,20767,20769,20770,20771,20773,20774,20775,20778,20779,20786,20789,20790,20792,20796,20799,20806,20807,20811,20812,20815,20829,20832,20835,20839,20840,20845,20849,20850,20853,20862,20866,20872,20875,20876,20878,20881,20884,20889,20908,20910,20912,20913,20919,20920,20923,20926,20931,20932,20935,20938,20944,20954,20955,20956,20958,20960,20964,20965,20966,20968,20978,20981,20992,20993,20994,20995,20997,21003,21007,21049,21055,21057,21058,21064,21066,21073,21077,21078,21087,21091,21092,21093,21096,21098,21105,21109,21110,21116,21123,21127,21128,21131,21132,21140,21143,21155,21158,21169,21170,21175,21180,21188,21190,21191,21192,21196,21201,21202,21220,21221,21230,21234,21235,21236,21247,21249,21256,21258,21264,21265,21266,21269,21270,21271,21275,21279,21290,21291,21311,21318,21319,21325,21326,21335,21338,21339,21340,21341,21348,21355,21356,21361,21364,21365,21376,21377,21378,21379,21380,21385,21387,21390,21394,21403,21410,21414,21416,21421,21425,21428,21450,21459,21462,21464,21466,21470,21485,21489,21493,21496,21498,21507,21509,21516,21518,21519,21521,21523,21540,21574,21584,21613,21639,21646,21647,21651,21660,21665,21676,21679,21683,21684,21685,21686,21688,21698,21699,21700,21701,21709,21711,21714,21717,21729,21730,21741,21742,21756,21771,21773,21776,21783,21788,21790,21791,21799,21815,21823,21825,21827,21830,21831,21838,21851,21855,21856,21857,21858,21860,21861,21869,21874,21875,21878,21894,87456,87488,87539,97592,97619,97621,97625,97634,97635,97645,97663,97668,97672,97673,97682,97757,97766,97767,97768,97773,97815,97832,97833,97863,97881,97886,97888,97907,97908,97911,97917,97918,97922,97938,97940,97981,97985,97986,97996,98005,98035,98073,98080,98202,98222,98249,98289,98298,98314,98320,98384,98436,98437,98443,98448,98449,98460,98480,98491,98497,98505,98527,98580,98603,98604,98635,98659,98707,98762,98776,98778,98814,98820,98856,98866,98873,98878,99088,99131,99147,99230,99255,99263,99302,99348,99394,99420,99423,99425,99426,99457,99468,99531,99539,99540,99586,99629,99634,99672,99693,99698,99699,99725,99726,99734,99750,99796,99817,99900,99916,99940,100004,100010,100049,100077,100112,100166,100178,100179,100182,100183,100240,100248,100251,100268,100269,100288,100298,100332,100341,100353,100356,100388,100401,100436,100451,100465,100469,100483,100523,100643,100653,100663,100665,100668,100673,100675,100684,100722,100723,100744,100745,100749,100773,100780,100785,100876,100878,100891,100977,100979,101004,101016,101102,101115,101117,101165,101166,101167,101213,101231,101249,101280,101281,101283,101291,101302,101316,101317,101337,101338,101347,101348,101349,101350,101361,101432,101470,101471,101474,101478,101500,101525,101571,101573,101597,101610,101705,101759,101874,101913,101918,101921,101922,102058,102060,102062,102159,102234,102351,102365,102397,102460,102473,102498,102501,102657,102658,102832,102835,102883,102891,102926,102939,102976,102977,103047,103049,103119,103139,103221,103222,103223,103275,103303,103354,103572,103588,103631,103632,103638,103871,103887,103900,104051,104157,104162,104174,104217,104243,104252,104253,104276,104307,104325,104454,104562,104578,104647,104679,104721,104722,105018,105096,105119,105143,105156,105190,105200,105228,105245,105310,105333,105334,105391,105595,105662,105807,106154,106169,106206,106240,106286,106287,106479,106494,106509,106625,106893,106896,106967,107012,107068,107202,107226,107313,107351,107371,107420,107625,107660,107663,107693,107717,107727,107905,107961,108241,108260,108307,108353,108356,108357,108388,108430,108450,108463,108465,108478,108487,108489,108511,108522,108553,108554,108577,108581,108598,108623,108626,108631,108632,108725,108759,108815,108852,108853,108928,108945,108981,108987,109020,109190,109217,109261,109321,109412,109418,109586,109639,109819,109911,109946,109963,109979,110173,110178,110224,110229,110265,110270,110277,110349,110350,110353,110354,110355,110364,110413,110547,110686,110732,110733,110810,110851,110857,111015,111048,111131,111312,111314,111321,111322,111729,111734,111762,111790,111939,111944,111954,111965,112023,112124,112125,112151,112153,112177,112300,112301,112323,112357,112444,112608,112609,112625,112641,112667,112686,112788,112803,112818,112930,113178,113286,113415,113425,113538,113595,113596,113653,113717,113813,113864,113917,113924,113936,113971,114043,114099,114194,114232,114236,114308,114340,114446,114448,114535,114564,114622,114745,114862,114963,115113,115230,115567,115715,115740,115794,116005,116006,116226,116242,116267,116287,116338,116415,116566,116588,116589,116605,116673,116674,116741,116742,116752,116756,116786,116867,116982,117002,117074,117193,117197,117343,117448,117533,117612,117756,117757,117989,118375,118390,118399,118419,118465,118743,118936,119056,119321,119661,119675,119683,119810,119837,119964,119978,120120,120209,120377,120608,120697,122349,122575,123147,123802,123899,124080,124140,124194,124195,124395,124410,124494,124786,124896,125206,125367,125426,125428,125440,125447,125838,126047,126289,126294,126438,126546,126659,126791,126830,127050,127090,127230,127271,127366,127368,127371,127399,127401,127619,127720,127911,127958,128034,128207,128223,128390,128400,128705,128712,128715,128740,128893,129188,129191,129192,129193,129196,129201,129874,129898,130050,130166,130253,130298,130586,130592,130706,130713,131096,131149,131182,131264,131518,131520,131573,131586,131646,131680,131681,131770,131930,131942,132052,132193,132232,132340,132405,132473,132474,132477,133175,133844,133845,133898,133965,134623,134732,135136,135429,135432,135643,135660,135806,135865,136080,136110,136149,136192,136302,136303,136430,136435,136436,136668,136707,136804,136829,136880,136947,137310,137667,137822,138056,138060,138103,138379,138565,138699,138899,139092,139095,139273,139369,139498,139518,139587,139589,139630,139643,139648,139804,140002,140005,140291,140340,140439,140457,140499,140501,140596,140960,140999,141166,141182,141208,141212,141351,141391,141400,141534,141821,141902,141949,142074,142095,142219,142329,142343,142455,142494,142598,142769,142770,142794,142838,142849,142853,142876,142984,143085,143103,143270,143277,143337,143598,143653,143846,144176,144533,144677,144932,145064,145139,145140,145545,145564,145604,145665,145728,145739,145815,146065,146066,146171,146206,146210,146233,146234,146323,146346,146489,146493,146637,146638,146646,146722,146850,146885,146921,146953,146984,147103,147105,147189,147571,147729,147814,147864,147885,148048,148080,148109,148116,148149,148465,148862,149073,149118,149326,150075,150103,150653,150654,150672,151040,151117,151126,151380,151384,151513,151639,151799,151801,151803,151806,151807,151847,151970,152677,153152,153288,153332,153339,153360,153406,153452,153518,153658,153687,153734,153791,153800,153845,153906,153930,154064,154116,154364,154392,154412,154473,154587,154745,154768,154924,154965,154967,154982,154983,154999,155015,155089,155168,155211,155389,155418,155645,155838,156001,156040,156067,156092,156415,156822,156841,156891,156896,157198,157371,157397,157960,158028,158166,158417,158539,158559,158641,158704,158709,158869,158870,158871,158898,158926,158927,158928,158931,159309,159322,159831,159926,160389,160831,161441,161474,161476,161645,161802,161964,162147,162669,162670,162694,162780,162803,162804,162904,162985,162987,162989,163024,163077,163078,163132,163134,163137,163138,163139,163144,163146,163147,163270,163327,163329,163542,163696,163785,163828,164212,164293,164702,165159,165254,165557,165790,166062,166104,166216,166240,166442,166452,166477,166521,166523,166531,166610,166613,166703,166710,166715,166794,166873,167141,167142,167143,167152,167336,167404,167418,167420,167486,168013,168092,168139,168345,168374,169228,169402,169417,169440,169441,169692,169754,169755,169826,169930,169931,169969,170083,170130,170206,170221,170535,170577,170695,170732,170891,170916,170942,171018,171025,171031,171038,171110,171115,171627,171630,171748,172019,172258,172355,172453,172463,173172,173388,173693,173694,173780,173935,174576,174653,174788,175035,175124,175198,175199,175443,175642,175914,175977,176158,176245,176273,176287,176292,176298,176301,176311,176496,176508,176509,177106,177132,177166,177191,177474,177506,177509,177580,177679,177689,177699,177709,177814,177887,177937,178005,178025,178083,178090,178434,178533,178550,178680,178754,178781,178788,178789,178868,178869,178886,179054,179062,179126,179297,179302,179344,179813,179828,179852,179955,179998,179999,180367,180436,180523,180745,180746,180829,181078,181244,181443,181444,181447,181839,181841,182060,182205,182206,182255,182300,182317,182469,182483,182578,182587,182896,183133,183161,183274,183291,183423,184237,184322,184356,184492,184560,184591,184639,184642,184718,184951,184989,185212,185213,185542,185613,185660,185692,185731,185736,185756,185773,185874,185880,186043,186181,186497,186541,186559,186621,186789,186794,186914,187052,187053,187054,187055,187267,187331,187538,187663,187892,187921,187941,188055,188056,188057,188058,188059,188066,188067,188076,188139,189046,189117,189123,189275,190054,190327,190569,190704,191788,192002,192809,193968,194829,195322,195516,195539,195571,195600,195604,196144,196935,197474,198113,198188,198369,198373,198939,198946,199029,199221,199448,199547,201903,202420,202955,204011,204066,204356,204389,204949,205909,206914,206919,207141,207254,208352,209669,211308,211711,212799,212888,213457].map(String))
 
         // ---------------------------------------------------------------- settings
-        const DEFAULTS = { checklist: true, sequels: true, german: true, filters: true, polish: true, pick: true, remember: true, ready: true, order: true, hideSeen: true, countdown: true, alerts: true, dsOn: true, dsWaitCw: false, dsMoveMissing: true, dsMarkDe: true, dsAlerts: true, asStatus: true, deSched: true, asAlerts: true, asApi: true, giveWay: true, menus: true, enConf: "normal", epTab: true, dubMissing: true, dubDone: true, discRows: true }
+        const DEFAULTS = { checklist: true, sequels: true, german: true, filters: true, polish: true, pick: true, remember: true, ready: true, order: true, hideSeen: true, countdown: true, alerts: true, dsOn: true, dsWaitCw: false, dsMoveMissing: true, dsMarkDe: true, dsAlerts: true, asStatus: true, deSched: true, asAlerts: true, asApi: true, giveWay: true, menus: true, enConf: "normal", epTab: true, dubMissing: true, dubDone: true, discRows: true, tonight: true, planner: true, langStats: true, torPref: "off" }
         const prefs = Object.assign({ pickAudio: "german", dsMode: "all", dsLabel: "mic" }, DEFAULTS, safeGet("giga.prefs") || {})
         function safeGet(key) { try { return $storage.get(key) } catch (e) { return undefined } }
         function savePrefs() { try { $storage.set("giga.prefs", prefs) } catch (e) { } }
@@ -1178,6 +1202,7 @@ render();})();</script></body></html>`
                     }
                 }
                 listLoaded = true
+                try { trackStats() } catch (e) { }
                 markAllCards()
                 checkDubAlerts()
                 checkSequels()
@@ -2639,7 +2664,7 @@ setInterval(render,60000);render()})();</script></body></html>`
         // ---- aniSearch live status: aniSearch's Dubs API, one request a day from your Seanime (the free limit)
         const AS_API_URL = "https://api.anisearch.com/v1/anime/dubs"
         const AS_MAP_URL = "https://raw.githubusercontent.com/meowmingo/GIGA/main/data/anisearch-map.json"
-        const GIGA_UA = "GIGA-Seanime-plugin/1.22 (+https://github.com/meowmingo/GIGA)"
+        const GIGA_UA = "GIGA-Seanime-plugin/1.24 (+https://github.com/meowmingo/GIGA)"
         let asApiNext = Number(safeGet("giga.asApiNext") || 0)
         let asApiBusy = false, asApiCount = Object.keys(AS_API).length
         async function loadAsApi(force) {
@@ -2689,7 +2714,7 @@ setInterval(render,60000);render()})();</script></body></html>`
         }
 
         // ---- Seanime version guard
-        const GIGA_VERSION = "1.23.1"
+        const GIGA_VERSION = "1.24.0"
         const GIGA_MIN = "3.10.6" // fixes crashes when plugins edit collections (#1011)
         let seaVer = ""
         try { seaVer = String($app.getVersion() || "") } catch (e) { }
@@ -2815,8 +2840,8 @@ setInterval(render,60000);render()})();</script></body></html>`
             ], { gap: 0, style: { padding: ".35rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } })
             const now = Date.now()
             const recent = alq.stamps.filter(t => now - t < AL_WINDOW).length
-            const sources = ["German data", "aniSearch API", "aniSearch data", "dub schedule", "dubs", "English dubs", "season layout", "discover rows"]
-            const LABEL = { "German data": "German data (AniWorld)", "aniSearch API": "aniSearch live status", "aniSearch data": "aniSearch dates & publishers", "dub schedule": "English dub schedule", dubs: "MyDubList (cover badges)", "English dubs": "MyDubList English", "season layout": "Season layout", "discover rows": "Discover dub rows" }
+            const sources = ["German data", "aniSearch API", "aniSearch data", "dub schedule", "dubs", "English dubs", "season layout", "discover rows", "AnimeSchedule"]
+            const LABEL = { "German data": "German data (AniWorld)", "aniSearch API": "aniSearch live status", "aniSearch data": "aniSearch dates & publishers", "dub schedule": "English dub schedule", dubs: "MyDubList (cover badges)", "English dubs": "MyDubList English", "season layout": "Season layout", "discover rows": "Discover dub rows", AnimeSchedule: "AnimeSchedule (your token)" }
             const others = Object.keys(HEALTH).filter(k => sources.indexOf(k) === -1 && HEALTH[k].err)
             return tray.stack([
                 tray.flex([
@@ -2834,7 +2859,8 @@ setInterval(render,60000);render()})();</script></body></html>`
                 ], { gap: 0, style: { padding: ".35rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } }),
                 tray.text("Giving way: " + (prefs.giveWay ? (yieldOrder ? "watch order (" + yieldOrder + ") · " : "") + (yieldBadges ? yieldBadges + " English cover badges · " : "") + (nativeSeqUsed ? "sequels from Seanime" : "sequels: own check (Seanime's list not seen yet)") : "off"), small),
                 tray.text("Right-click menus: " + (cardMenus.length ? "ready" : "not available in this Seanime") + " · Dub tab: " + (epTabOk ? "ready" : "not available") + " · Discover rows: " + (discView ? "ready" : "not available"), small),
-                tray.text("Missing episodes hidden (not in your dub yet): " + (Number($store.get("giga.dubMissingHidden")) || 0), small),
+                tray.text("Missing episodes hidden (not in your dub yet): " + (Number($store.get("giga.dubMissingHidden")) || 0) + " · Tonight page: " + (tonightView ? "ready" : "not available"), small),
+                tray.text("aniSearch vs AniWorld disagreements on your list: " + Object.keys(listStatus).filter(id => { try { return dubRecord(id).disagree } catch (e) { return false } }).length, small),
                 ...others.map(k => tray.text(k + ": " + HEALTH[k].err + " (" + ago(HEALTH[k].errAt) + ")", { style: { fontSize: ".72rem", color: "#fca5a5" } })),
                 tray.button("Copy report", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-h-copy", () => {
                     const lines = ["GIGA " + GIGA_VERSION + " · Seanime " + seaVer + " · " + cronMode]
@@ -3105,6 +3131,283 @@ if(window.webview)window.webview.on("disc",function(x){render(x)});
         fDubDone.onValueChange((v) => { prefs.dubDone = !!v; savePrefs() })
         fDisc.onValueChange((v) => { prefs.discRows = !!v; savePrefs(); loadDiscover() })
 
+        // ================================================================ 1.24
+        // ---- Dub engine: one record per show, German + English, with where each fact comes from
+        function dubRecord(id) {
+            id = String(id)
+            const m = listMedia[id]
+            const g = GERMAN[id]
+            const a = AS_DE[id] ? asForShow(id) : null
+            const total = Math.max(g ? g[1] : 0, m ? (Number(m.episodes) || 0) : 0)
+            const de = { status: "", dubbed: 0, total, next: null, pub: "", sources: [] }
+            if (g && g[0] > 0) { de.dubbed = g[0]; de.sources.push("AniWorld"); de.status = total && g[0] >= total && !(m && String(m.status || "").toUpperCase() === "RELEASING") ? "complete" : "running" }
+            if (a) {
+                de.sources.push("aniSearch")
+                if (a.st === "cancelled" || a.st === "paused" || a.st === "announced") de.status = a.st
+                else if (!de.status) de.status = a.st === "done" ? "complete" : a.st === "running" ? "running" : "exists"
+                if (a.next) de.next = { e: a.next.e, t: new Date(a.next.d).getTime(), est: true }
+                de.pub = a.pub || ""
+            } else if (!g && ANISEARCH_DUB.has(id)) { de.status = "exists"; de.sources.push("aniSearch") }
+            const en = { status: "", aired: 0, total, next: null, delayed: false, sources: [] }
+            const s = dsForShow(id)
+            if (s) { en.aired = s.aired; en.sources.push("AniSchedule"); en.status = s.next ? "running" : (s.total && s.aired >= s.total ? "complete" : "running"); if (s.next) { en.next = { e: s.next.e, t: new Date(s.next.d).getTime(), est: false }; en.delayed = !!s.next.x } }
+            const x = ASCH[id]
+            if (x) { en.sources.push("AnimeSchedule"); if (x.delayedUntil) { en.delayed = true; en.delayedUntil = x.delayedUntil } if (!en.next && x.t > Date.now()) en.next = { e: x.ep, t: x.t, est: false } }
+            if (!en.status && hasEnglishDub(id)) { en.status = "exists"; en.sources.push("MyDubList") }
+            // aniSearch says finished but AniWorld has fewer episodes: worth knowing
+            const disagree = !!(a && a.st === "done" && g && g[0] > 0 && total && g[0] < total)
+            return { id, de, en, disagree }
+        }
+        // Is episode n of this show out in a dub right now? -> "de" / "en" / ""
+        function epOutIn(id, n) {
+            const r = dubRecord(id)
+            if (r.de.dubbed >= n) return "de"
+            // a finished German dub aniSearch knows about, just not on AniWorld (e.g. on a paid service)
+            const m = listMedia[String(id)]
+            const airing = !!m && String(m.status || "").toUpperCase() === "RELEASING"
+            if (!r.de.dubbed && !airing && (r.de.status === "complete" || r.de.status === "exists")) return "de"
+            if (r.en.aired >= n) return "en"
+            if (r.en.status === "exists" || r.en.status === "complete") return "en"
+            return ""
+        }
+
+        // ---- AnimeSchedule (optional, your own app token): exact English dub times and delays
+        const ASCH = {}
+        let aschAt = 0, aschBusy = false
+        try { const c = $storage.get("giga.asch"); if (c && c.m) { Object.assign(ASCH, c.m); aschAt = c.at || 0 } } catch (e) { }
+        const normT = (t) => String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "")
+        function isoWeek(d) {
+            const t = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+            const day = t.getUTCDay() || 7
+            t.setUTCDate(t.getUTCDate() + 4 - day)
+            const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1))
+            return { week: Math.ceil(((t - y0) / 86400000 + 1) / 7), year: t.getUTCFullYear() }
+        }
+        async function loadAsch() {
+            const token = String(safeGet("giga.aschToken") || "")
+            if (!token || aschBusy) return
+            aschBusy = true
+            try {
+                const byTitle = {}
+                for (const id in listMedia) {
+                    const t = listMedia[id].title || {}
+                    for (const v of [t.romaji, t.english, t.userPreferred]) if (v) byTitle[normT(v)] = id
+                }
+                const m = {}
+                const weeks = [isoWeek(new Date()), isoWeek(new Date(Date.now() + 7 * 86400000))]
+                for (const w of weeks) {
+                    const r = await ctx.fetch("https://animeschedule.net/api/v3/timetables/dub?tz=UTC&week=" + w.week + "&year=" + w.year, { headers: { Authorization: "Bearer " + token, "User-Agent": GIGA_UA, Accept: "application/json" } })
+                    if (r.status === 401 || r.status === 403) throw new Error("AnimeSchedule refused the token (HTTP " + r.status + ")")
+                    if (r.status !== 200) throw new Error("HTTP " + r.status)
+                    const arr = await r.json()
+                    for (let i = 0; i < ((arr && arr.length) || 0); i++) {
+                        const x = arr[i]
+                        if (!x) continue
+                        const id = byTitle[normT(x.romaji)] || byTitle[normT(x.english)] || byTitle[normT(x.title)]
+                        if (!id) continue
+                        const t = new Date(x.episodeDate).getTime()
+                        const du = x.delayedUntil ? new Date(x.delayedUntil).getTime() : 0
+                        const prev = m[id]
+                        if (!prev || (t > Date.now() && (prev.t < Date.now() || t < prev.t))) m[id] = { ep: Number(x.episodeNumber) || 0, t, delayedUntil: du > Date.now() ? du : 0, delayedText: String(x.delayedText || "") }
+                    }
+                }
+                for (const k in ASCH) delete ASCH[k]
+                Object.assign(ASCH, m)
+                aschAt = Date.now()
+                try { $storage.set("giga.asch", { at: aschAt, m }) } catch (e) { }
+                hOk("AnimeSchedule", Object.keys(m).length + " shows of your list matched")
+            } catch (e) { hErr("AnimeSchedule", e) }
+            aschBusy = false
+        }
+        const fAschToken = ctx.fieldRef("")
+        function saveAschToken() {
+            const v = String(fAschToken.current || "").trim()
+            try { $storage.set("giga.aschToken", v) } catch (e) { }
+            fAschToken.setValue ? fAschToken.setValue("") : null
+            if (v) { ctx.toast.success("AnimeSchedule token saved"); loadAsch() } else { for (const k in ASCH) delete ASCH[k]; ctx.toast.info("AnimeSchedule token removed") }
+            tray.update()
+        }
+
+        // ---- Dub-first torrents: when Seanime auto-picks a torrent (debrid / torrent streaming), prefer the dub's audio
+        function pushTorPref() {
+            try {
+                const mode = prefs.torPref || "off"
+                let lang = ""
+                if (mode !== "off" && currentId) {
+                    const r = dubRecord(currentId)
+                    const deOk = r.de.dubbed > 0 || r.de.status === "complete" || r.de.status === "exists"
+                    const enOk = !!r.en.status
+                    if (mode === "german") lang = deOk ? "de" : ""
+                    else if (mode === "english") lang = enOk ? "en" : ""
+                    else lang = deOk ? "de" : enOk ? "en" : ""
+                }
+                $store.set("giga.torPref", { lang, id: currentId })
+            } catch (e) { }
+        }
+
+        // ---- language stats (from your AniList progress; an episode counts as German/English if that dub had it)
+        let langStats = safeGet("giga.langStats") || {}
+        function trackStats() {
+            try {
+                const prev = safeGet("giga.prevProg")
+                const now = {}
+                for (const id in listProgress) now[id] = listProgress[id]
+                try { $storage.set("giga.prevProg", now) } catch (e) { }
+                if (!prev) return
+                const month = new Date().toISOString().slice(0, 7)
+                const b = langStats[month] = langStats[month] || { de: [0, 0], en: [0, 0], ja: [0, 0], shows: {} }
+                let changed = false
+                for (const id in now) {
+                    const from = Number(prev[id] || 0), to = Number(now[id] || 0)
+                    if (!(to > from) || to - from > 60) continue
+                    const m = listMedia[id]
+                    const mins = (m && Number(m.duration)) || 24
+                    for (let ep = from + 1; ep <= to; ep++) {
+                        const l = epOutIn(id, ep) || "ja"
+                        b[l][0]++; b[l][1] += mins
+                    }
+                    b.shows[id] = (b.shows[id] || 0) + (to - from)
+                    changed = true
+                }
+                if (changed) { try { $storage.set("giga.langStats", langStats) } catch (e) { } }
+            } catch (e) { hErr("stats", e) }
+        }
+
+        // ---- Tonight: its own page in the sidebar
+        const MOON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
+        const TONIGHT_HTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+html{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;padding:24px 28px 40px;background:transparent;color:#ececf1;font:13px/1.4 Inter,system-ui,"Segoe UI",sans-serif}
+h1{margin:0 0 2px;font-size:26px;font-weight:700}.sub{color:rgba(236,236,241,.5);margin-bottom:18px}
+h2{margin:26px 0 10px;font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:rgba(236,236,241,.45)}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.c{display:flex;gap:10px;padding:8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.c img{width:54px;height:76px;object-fit:cover;border-radius:8px;flex:none;background:#222;cursor:pointer}
+.x{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.m{color:rgba(236,236,241,.6);font-size:12px}.p{color:#c4b5fd;font-size:12px}
+.b{display:flex;gap:6px;margin-top:auto}
+button{all:unset;cursor:pointer;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08)}
+button:hover{background:rgba(255,255,255,.15)}button.pr{background:rgba(124,58,237,.9)}button.pr:hover{background:#7c3aed}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;padding:4px 11px;border-radius:99px;font-size:12px;font-weight:600;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.chip.on{background:rgba(124,58,237,.9);border-color:#7c3aed}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.s{padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:150px}
+.s b{display:block;font-size:20px}.s span{color:rgba(236,236,241,.5);font-size:12px}
+.e{color:rgba(236,236,241,.45)}.de{color:#FFCE00}
+</style></head><body><h1>Tonight</h1><div class="sub" id="sub"></div>
+<div class="chips" id="f"></div><div id="now"></div><div id="plan"></div><div id="st"></div>
+<script>(function(){
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function send(n,d){window.webview&&window.webview.send(n,d)}
+function card(it,withBtns){
+  var c=document.createElement("div");c.className="c";
+  c.innerHTML='<img src="'+esc(it.img)+'" alt=""><div class="x"><div class="t">'+esc(it.t)+'</div><div class="m">'+esc(it.line)+'</div>'+(it.plan?'<div class="p">'+esc(it.plan)+'</div>':'')+
+    (withBtns?'<div class="b"><button class="pr" data-a="stream">▶ Stream</button><button data-a="open">Open</button></div>':'')+'</div>';
+  c.addEventListener("click",function(e){var a=e.target&&e.target.getAttribute&&e.target.getAttribute("data-a");send(a==="stream"?"stream":"open",{id:it.id})});
+  return c;
+}
+function render(d){
+  d=d||{};document.getElementById("sub").textContent=d.sub||"";
+  var F=document.getElementById("f");F.innerHTML="";
+  (d.filters||[]).forEach(function(x){var b=document.createElement("button");b.className="chip"+(d.filter===x.key?" on":"");b.textContent=x.label+" "+x.n;b.addEventListener("click",function(){send("filter",{key:x.key})});F.appendChild(b)});
+  var N=document.getElementById("now");N.innerHTML="<h2>Out now in your language</h2>";
+  if(!d.now||!d.now.length)N.innerHTML+='<div class="e">Nothing ready right now.</div>';else{var g=document.createElement("div");g.className="g";d.now.forEach(function(it){g.appendChild(card(it,true))});N.appendChild(g)}
+  var P=document.getElementById("plan");P.innerHTML="";
+  if(d.plans&&d.plans.length){P.innerHTML="<h2>Dub catch-up plans</h2>";var g2=document.createElement("div");g2.className="g";d.plans.forEach(function(it){g2.appendChild(card(it,false))});P.appendChild(g2)}
+  var S=document.getElementById("st");S.innerHTML="";
+  if(d.stats){S.innerHTML="<h2>"+esc(d.stats.title)+"</h2>";var w=document.createElement("div");w.className="stats";d.stats.rows.forEach(function(r){var x=document.createElement("div");x.className="s";x.innerHTML="<b>"+esc(r.v)+"</b><span>"+esc(r.l)+"</span>";w.appendChild(x)});S.appendChild(w);
+    var n=document.createElement("div");n.className="e";n.style.marginTop="8px";n.textContent=d.stats.note;S.appendChild(n)}
+}
+if(window.webview)window.webview.on("tonight",function(x){render(x)});
+})();</script></body></html>`
+        let tonightView = null, tonightFilter = "all"
+        const tonightState = ctx.state({})
+        try {
+            tonightView = ctx.newWebview({ slot: "screen", fullWidth: true, sidebar: { label: "Tonight", icon: MOON }, hidden: !prefs.tonight })
+            tonightView.channel.sync("tonight", tonightState)
+            tonightView.channel.on("open", (d) => { if (d && d.id) ctx.screen.navigateTo("/entry", { id: String(d.id) }) })
+            tonightView.channel.on("stream", (d) => { if (d && d.id) ctx.screen.navigateTo("/entry", { id: String(d.id), tab: "onlinestream" }) })
+            tonightView.channel.on("filter", (d) => { tonightFilter = String((d && d.key) || "all"); pushTonight() })
+            tonightView.setContent(() => TONIGHT_HTML)
+        } catch (e) { hErr("tonight", e) }
+        function planFor(id, r) {
+            // catch-up: how long until the running dub is done, and how to watch alongside it
+            const prog = listProgress[id] || 0
+            const lang = r.de.status === "running" && r.de.next ? "de" : r.en.status === "running" && r.en.next ? "en" : ""
+            if (!lang) return ""
+            const d = lang === "de" ? r.de : r.en
+            const have = lang === "de" ? r.de.dubbed : r.en.aired
+            if (!d.next) return ""
+            const m = listMedia[id]
+            // episode count known for sure only from AniList (AniWorld lists what's out so far)
+            const total = m ? (Number(m.episodes) || 0) : 0
+            const endTxt = total && total >= d.next.e ? " — dub done ~" + new Date(d.next.t + Math.max(0, total - d.next.e) * 7 * 86400000).toLocaleDateString("de-DE") + (d.next.est ? " (est.)" : "") : ""
+            const ready = Math.max(0, have - prog)
+            const flag = lang === "de" ? "🇩🇪" : "🇬🇧"
+            if (ready > 0) return flag + " Watch the " + ready + " out now, then one a week" + endTxt
+            return flag + " You're caught up — next Ep " + d.next.e + " " + new Date(d.next.t).toLocaleDateString("de-DE") + (d.next.est ? " (est.)" : "") + endTxt
+        }
+        function pushTonight() {
+            if (!tonightView) return
+            try {
+                if (!prefs.tonight) { tonightView.hide(); return }
+                tonightView.show()
+                const order = ["almost", "season", "half", "started", "airing", "longrun"]
+                const rows = [], plans = []
+                for (const id in listStatus) {
+                    const st = listStatus[id]
+                    if (st !== "CURRENT" && st !== "REPEATING" && st !== "PAUSED" && st !== "PLANNING") continue
+                    const m = listMedia[id]
+                    if (!m) continue
+                    const next = (listProgress[id] || 0) + 1
+                    const r = dubRecord(id)
+                    const total = r.de.total
+                    if (total && next > total) continue
+                    const lang = epOutIn(id, next)
+                    const plan = planFor(id, r)
+                    const ck = checkInfo[id]
+                    const base = { id, t: String(titleOf(m)), img: String(coverOf(m) || ""), st, grp: ck ? order.indexOf(ck.group) : 9, toFinish: ck ? ck.toFinish : 999 }
+                    if (lang) rows.push(Object.assign({}, base, { lang, line: "Ep " + next + (total ? " / " + total : "") + " · " + (lang === "de" ? (r.de.dubbed >= next ? "🇩🇪 German dub" : "🇩🇪 German dub (not on AniWorld)") : "🇬🇧 English dub") + " · " + (ST_LABEL[st] || st), plan }))
+                    if (plan && (st === "CURRENT" || st === "REPEATING")) plans.push(Object.assign({}, base, { line: "Ep " + (listProgress[id] || 0) + " watched" + (total ? " of " + total : ""), plan }))
+                }
+                rows.sort((a, b) => ((a.st === "PLANNING") - (b.st === "PLANNING")) || (a.grp - b.grp) || (a.toFinish - b.toFinish))
+                const filters = [
+                    { key: "all", label: "All", n: rows.length },
+                    { key: "de", label: "🇩🇪 German", n: rows.filter(x => x.lang === "de").length },
+                    { key: "en", label: "🇬🇧 English", n: rows.filter(x => x.lang === "en").length },
+                    { key: "watching", label: "Watching", n: rows.filter(x => x.st !== "PLANNING").length },
+                    { key: "planning", label: "Planning", n: rows.filter(x => x.st === "PLANNING").length },
+                ]
+                const f = tonightFilter
+                const shown = rows.filter(x => f === "all" || (f === "de" && x.lang === "de") || (f === "en" && x.lang === "en") || (f === "watching" && x.st !== "PLANNING") || (f === "planning" && x.st === "PLANNING"))
+                let stats = null
+                if (prefs.langStats) {
+                    const month = new Date().toISOString().slice(0, 7)
+                    const b = langStats[month]
+                    const h = (min) => (min >= 60 ? Math.round(min / 6) / 10 + " h" : min + " min")
+                    let yde = 0, yen = 0, yja = 0
+                    for (const k in langStats) if (k.indexOf(month.slice(0, 4)) === 0) { yde += langStats[k].de[1]; yen += langStats[k].en[1]; yja += langStats[k].ja[1] }
+                    stats = { title: "Your dub stats", note: "Counted from your AniList progress since GIGA 1.24; an episode counts as German or English if that dub had it when you watched.",
+                        rows: [
+                            { v: b ? b.de[0] + " eps · " + h(b.de[1]) : "0", l: "🇩🇪 German this month" },
+                            { v: b ? b.en[0] + " eps · " + h(b.en[1]) : "0", l: "🇬🇧 English this month" },
+                            { v: b ? b.ja[0] + " eps · " + h(b.ja[1]) : "0", l: "Other (no dub yet) this month" },
+                            { v: h(yde), l: "🇩🇪 German this year" }, { v: h(yen), l: "🇬🇧 English this year" }, { v: h(yja), l: "Other this year" },
+                        ] }
+                }
+                tonightState.set({ sub: shown.length + " shows with their next episode out in German or English", filters, filter: f, now: shown.slice(0, 120), plans: prefs.planner ? plans.slice(0, 40) : [], stats })
+            } catch (e) { hErr("tonight", e) }
+        }
+
+        // ---- switches
+        const fTonight = ctx.fieldRef(!!prefs.tonight), fPlanner = ctx.fieldRef(!!prefs.planner), fStats = ctx.fieldRef(!!prefs.langStats)
+        const fTor = ctx.fieldRef(String(prefs.torPref || "off"))
+        fTonight.onValueChange((v) => { prefs.tonight = !!v; savePrefs(); pushTonight() })
+        fPlanner.onValueChange((v) => { prefs.planner = !!v; savePrefs(); pushTonight() })
+        fStats.onValueChange((v) => { prefs.langStats = !!v; savePrefs(); pushTonight() })
+        fTor.onValueChange((v) => { prefs.torPref = String(v || "off"); savePrefs(); pushTorPref() })
+
         // ---- start
         dsPush()
         dsSyncBar()
@@ -3119,6 +3422,9 @@ if(window.webview)window.webview.on("disc",function(x){render(x)});
         every("german", "23 6 * * *", 86400000, () => loadGermanData())
         every("badge", "*/5 * * * *", 5 * 60 * 1000, () => { updateTrayBadge(); push123(); checkDubComplete() })
         every("discover", "29 */6 * * *", 6 * 3600000, () => loadDiscover())
+        every("asch", "13 */3 * * *", 3 * 3600000, () => loadAsch())
+        every("tonight", "*/10 * * * *", 10 * 60 * 1000, () => pushTonight())
+        ctx.setTimeout(() => { loadAsch(); pushTonight() }, 20000)
         ctx.setTimeout(() => { push123(); checkDubComplete(); loadDiscover() }, 15000)
         try { if (cronMode === "cron" && !ctx.cron.hasStarted()) ctx.cron.start() } catch (e) { hErr("cron", e) }
 
@@ -3177,6 +3483,14 @@ if(window.webview)window.webview.on("disc",function(x){render(x)});
             tray.switch("Missing episodes: only count what your dub has", { fieldRef: fDubMissing }),
             tray.switch("Alert when a dub completes for Paused/Planning shows", { fieldRef: fDubDone }),
             tray.switch("Dub rows on the Discover page", { fieldRef: fDisc }),
+            heading("1.24"),
+            tray.switch("Tonight page in the sidebar", { fieldRef: fTonight }),
+            tray.switch("Dub catch-up plans (Tonight page)", { fieldRef: fPlanner }),
+            tray.switch("Dub stats by language (Tonight page)", { fieldRef: fStats }),
+            tray.select("Auto-picked torrents: prefer dub audio", { options: [{ label: "Off", value: "off" }, { label: "Auto (German if dubbed, else English)", value: "auto" }, { label: "German", value: "german" }, { label: "English", value: "english" }], fieldRef: fTor }),
+            tray.text("AnimeSchedule (optional): paste your own app token from animeschedule.net → Settings → API for exact English dub times and delays. It's stored only in your Seanime." + (safeGet("giga.aschToken") ? " A token is saved." : ""), small),
+            tray.input({ placeholder: "AnimeSchedule app token", fieldRef: fAschToken }),
+            tray.button(safeGet("giga.aschToken") ? "Save / replace token (empty = remove)" : "Save token", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-asch-save", () => saveAschToken()) }),
             tray.select("English dub confidence (MyDubList)", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fEnConf }),
             tray.text("Don't like 1.6? Every new feature has a switch above. Full rollback: see the GIGA README.", small),
         ], { gap: 3 }))
@@ -3244,6 +3558,7 @@ if(window.webview)window.webview.on("disc",function(x){render(x)});
             showOrder(currentId, false)
             ctx.setTimeout(refreshAll, 300)
             if (currentPath.startsWith("/discover")) loadDiscover()
+            pushTorPref()
         })
         // Lists every 2 minutes (Seanime's cached copy, no extra AniList calls) (new entries, airing times); countdowns every minute
         ctx.setInterval(() => loadLists(false), 120000)

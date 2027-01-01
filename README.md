@@ -47,6 +47,13 @@ New in 1.6 (each has its own switch in the G menu):
   - When the German or English dub of a Paused or Planning show completes: an alert, and the show lands in 🍿 Ready to binge (G menu) with a "Move to Watching" button.
   - 📅 Copy dub calendar: the next 45 days of English and (estimated) German dub episodes of your list as a calendar file (.ics) to paste and save.
   - Dub rows on the Discover page: airing and this season's shows with a German or English dub.
+- **1.24 — what to watch tonight**:
+  - 🌙 Tonight, a page in Seanime's sidebar: every show on your Watching, Paused and Planning lists whose next episode is out in German or English right now, best-to-finish first, with ▶ Stream and Open. Filters for German, English, Watching and Planning.
+  - Dub catch-up plans on the same page: for running dubs, how many episodes are out for you now and roughly when the dub finishes.
+  - Your dub stats: German, English and other episodes and hours this month and this year, counted from your AniList progress.
+  - Auto-picked torrents prefer dub audio (optional, off by default): when Seanime auto-selects a torrent for debrid or torrent streaming, German (or English-dub / dual-audio) releases go first for shows with that dub. Nothing is removed, only reordered.
+  - AnimeSchedule (optional): paste your own app token in the G menu for exact English dub times and "delayed until" dates. The token stays in your Seanime.
+  - One "dub engine" behind all of this that combines AniWorld, aniSearch, the dub schedule, AnimeSchedule and MyDubList per show; the Health screen counts shows where aniSearch and AniWorld disagree.
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
 
@@ -64,6 +71,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
+- 1.23.1 (before the Tonight page, catch-up plans, dub stats, dub-first torrents and AnimeSchedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.23.1.json`
 - 1.22.1 (before the Dub tab, dub-aware missing episodes, Ready to binge, calendar and Discover rows): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.22.1.json`
 - 1.21.0 (before the aniSearch API, AniList queue, right-click menus and health screen): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.21.0.json`
 - 1.20.0 (before the aniSearch German dub status and German schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.20.0.json`
@@ -84,4 +92,4 @@ Don't like a new feature? First try switching it off in the G menu. To go back c
 A backup version stays where it is and won't update itself. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
 
 ## Data sources
-German dubs: AniWorld, and aniSearch (data from the aniSearch Database API, https://www.anisearch.com; AniList matched via Fribb/anime-lists). English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0).
+German dubs: AniWorld, and aniSearch (data from the aniSearch Database API, https://www.anisearch.com; AniList matched via Fribb/anime-lists). English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0); optionally AnimeSchedule.net with your own token (data by AnimeSchedule.net).
