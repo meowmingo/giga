@@ -104,7 +104,7 @@ function relStatus(s) {
   if (/lauf|ongoing|airing|running|current|publishing/.test(s)) return "running";
   if (/paus|hiatus|hold/.test(s)) return "paused";
   if (/abgebr|cancel|abort|discontinued/.test(s)) return "cancelled";
-  if (/angek|announc|upcoming|planned|not yet/.test(s)) return "announced";
+  if (/angek|zukünf|announc|upcoming|planned|not yet/.test(s)) return "announced";
   if (/abgeschl|complete|finish|ended/.test(s)) return "done";
   return "";
 }
@@ -167,7 +167,9 @@ if (apiShows) {
 }
 
 // ---- 3. fallback: read the German release block on the show pages
-const STATUS = { "angekündigt": "announced", "laufend": "running", "pausiert": "paused", "abgeschlossen": "done", "abgebrochen": "cancelled" };
+const STATUS = { "angekündigt": "announced", "zukünftig": "announced", "laufend": "running", "pausiert": "paused", "abgeschlossen": "done", "abgebrochen": "cancelled" };
+// first word decides ("Zukünftig Synchronisiert Dubbed" -> zukünftig)
+const statusOf = (t) => { const w = String(t || "").trim().toLowerCase(); for (const k in STATUS) if (w.indexOf(k) === 0) return STATUS[k]; return "unknown"; };
 const toIso = (d) => { const m = String(d || "").match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
 function decode(s) {
   return String(s || "").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
@@ -188,7 +190,7 @@ function parse(htmlText) {
     const dates = clean(((item.match(/<div class="released">([\s\S]*?)<\/div>/) || [])[1] || "")).replace(/^Veröffentlicht:\s*/, "");
     const pubs = [...(((item.match(/<div class="company">([\s\S]*?)<\/div>/) || [])[1] || "").matchAll(/<a[^>]*>([^<]+)<\/a>/g))].map((m) => decode(m[1]).trim());
     const [from, to] = dates.split(/\s*[\u2010\u2011\u2012\u2013\u2014-]\s*/);
-    blocks.push({ dub, st: STATUS[status.trim().toLowerCase()] || "unknown", from: toIso(from), to: toIso(to), pub: pubs.join(", ") });
+    blocks.push({ dub, st: statusOf(status), from: toIso(from), to: toIso(to), pub: pubs.join(", ") });
   }
   return blocks;
 }
