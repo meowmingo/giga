@@ -42,7 +42,6 @@ New in 1.6 (each has its own switch in the G menu):
   - Seanime version check: "wait for the dub" in Continue Watching switches itself off on Seanime older than 3.10.6.
   - Badge on the G icon for new German dub episodes and sequels, and a confidence setting for the English dub list.
 - **1.23 — dubs where you pick episodes**:
-  - "Dub" tab on anime pages: every episode shows whether it's out in German (AniWorld), when the German one is expected (estimate), and when the English one airs or whether it's out. Clicking an episode opens online streaming.
   - Missing episodes (library) only count episodes your dub already has, for shows whose German or English dub is still running; the rest go to "silenced" instead of nagging you. The Health screen shows how many.
   - When the German or English dub of a Paused or Planning show completes: an alert, and the show lands in 🍿 Ready to binge (G menu) with a "Move to Watching" button.
   - 📅 Copy dub calendar: the next 45 days of English and (estimated) German dub episodes of your list as a calendar file (.ics) to paste and save.
@@ -72,7 +71,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
 - 1.23.1 (before the Tonight page, catch-up plans, dub stats, dub-first torrents and AnimeSchedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.23.1.json`
-- 1.22.1 (before the Dub tab, dub-aware missing episodes, Ready to binge, calendar and Discover rows): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.22.1.json`
+- 1.22.1 (before dub-aware missing episodes, Ready to binge, calendar and Discover rows): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.22.1.json`
 - 1.21.0 (before the aniSearch API, AniList queue, right-click menus and health screen): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.21.0.json`
 - 1.20.0 (before the aniSearch German dub status and German schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.20.0.json`
 - 1.19.0 (before the dub schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.19.0.json`
