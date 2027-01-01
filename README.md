@@ -47,7 +47,6 @@ New in 1.6 (each has its own switch in the G menu):
   - When the German or English dub of a Paused or Planning show completes: an alert, and the show lands in 🍿 Ready to binge (G menu) with a "Move to Watching" button.
   - 📅 Copy dub calendar: the next 45 days of English and (estimated) German dub episodes of your list as a calendar file (.ics) to paste and save.
   - Dub rows on the Discover page: airing and this season's shows with a German or English dub.
-  - Optional: the dub language in your Discord status (off by default).
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
 
