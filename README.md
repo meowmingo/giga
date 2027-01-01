@@ -32,6 +32,16 @@ New in 1.6 (each has its own switch in the G menu):
   - Schedule: German dub episodes of running dubs as 🇩🇪 Dub (est.), and announced German premieres. aniSearch has no episode times, so these are estimates: the next episode after what AniWorld has, weekly on the German start's weekday, never ahead of the Japanese broadcast.
   - Alerts when a show on your list gets a German dub announced, started, paused, resumed or cancelled.
   - Each part has its own switch in the G menu (🎙️ Dub schedule → 🇩🇪 German dubs).
+- **1.22 — sturdier and easier to reach**:
+  - German dub status straight from aniSearch's official API, once a day (dubbed, planned, paused, cancelled for about 3,000 shows). The twice-weekly data job also uses the API for start dates and publishers.
+  - One queue for all of GIGA's AniList requests: at most 20 a minute (AniList allows 30 in total right now), things you click go first, and it waits as long as AniList asks when it's busy.
+  - Refreshes run on Seanime's scheduler instead of only while the G menu is open.
+  - Filter chips on the home page (Almost done, Halfway, Just started, Airing, Long runners, German dub, English dub). Pick one to see those shows from your Watching list; GIGA remembers the last one.
+  - Right-click any anime card: dub info, hide or show its English dub on the schedule, add to Planning.
+  - Gives way automatically: uses Seanime's own missed-sequels list instead of its own lookups, hides the watch order panel when another watch order plugin is on the page, and drops its English cover badge where another plugin already shows one. German always stays.
+  - Health screen (G menu → 🩺 Health): when each data source last loaded, errors, the AniList queue, and a "Copy report" button.
+  - Seanime version check: "wait for the dub" in Continue Watching switches itself off on Seanime older than 3.10.6.
+  - Badge on the G icon for new German dub episodes and sequels, and a confidence setting for the English dub list.
 
 Permissions: **storage** (remembers your settings), **anilist** (reads your lists, adds to Planning from the watch order panel), **notification** (German dub alerts) and network access to **raw.githubusercontent.com** (MyDubList lists and GIGA's German data).
 
@@ -49,6 +59,7 @@ https://raw.githubusercontent.com/meowmingo/GIGA/main/giga.json
 
 Don't like a new feature? First try switching it off in the G menu. To go back completely, uninstall GIGA in Seanime and install one of these manifest URLs instead:
 
+- 1.21.0 (before the aniSearch API, AniList queue, home chips, right-click menus and health screen): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.21.0.json`
 - 1.20.0 (before the aniSearch German dub status and German schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.20.0.json`
 - 1.19.0 (before the dub schedule): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.19.0.json`
 - 1.18.1 (before the combined German + English dub panel): `https://raw.githubusercontent.com/meowmingo/GIGA/main/backup/giga-1.18.1.json`
@@ -67,4 +78,4 @@ Don't like a new feature? First try switching it off in the G menu. To go back c
 A backup version stays where it is and won't update itself. You may have to set your GIGA options again after reinstalling. To come back to the newest version, reinstall with the normal manifest URL above.
 
 ## Data sources
-German dubs: AniWorld and aniSearch.de (status and dates; AniList matched via Fribb/anime-lists). English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0).
+German dubs: AniWorld, and aniSearch (data from the aniSearch Database API, https://www.anisearch.com; AniList matched via Fribb/anime-lists). English dubs: MyDubList (CC BY 4.0). English dub schedule: the AniSchedule project's public data (GPL-3.0).

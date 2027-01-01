@@ -1,12 +1,19 @@
-// Builds data/german-dubs.json: the German dub status of current, upcoming and recent anime, read from
-// the German release block on aniSearch.de show pages ("Synchronisiert", status, start/end date, publisher).
+// Builds data/german-dubs.json: the German dub status of current, upcoming and recent anime, from aniSearch's
+// official Database API (api.anisearch.com):
+//   - /v1/anime/dubs       one request: dubbing status per language for every title (dubbed/planned/paused/canceled)
+//   - /v1/anime/{id}?lang=de   per show: the German release (status, published from/to, publishers)
+// Without a token the API allows 1 dubs request a day, 150 requests a day per IP and one details request every
+// 10 s, so only shows that need it are looked up (new, announced, running or paused ones); finished dubs keep
+// their entry. Set ANISEARCH_TOKEN for a token from api@anisearch.com (higher limits).
+// If the API can't be reached, the old way is used as a fallback: the German release block on aniSearch.de pages.
+// Also writes data/anisearch-map.json (aniSearch id -> AniList id, from Fribb/anime-lists) for the plugin.
 //
 // Which shows: AniList's previous, current and next two seasons, everything still airing, and every show
 // GIGA knows has a German dub in progress on AniWorld. AniList ids are matched to aniSearch pages with
 // Fribb's anime-lists. Pages are read slowly (one every ~1.3 s).
 //
-// Usage: node tools/german_dubs_anisearch.mjs        (env: SECS = time limit, default 1500)
-// Contacts graphql.anilist.co, raw.githubusercontent.com and www.anisearch.de only.
+// Usage: node tools/german_dubs_anisearch.mjs        (env: SECS = time limit, default 1500; MODE=html forces the fallback)
+// Contacts graphql.anilist.co, raw.githubusercontent.com, api.anisearch.com (and www.anisearch.de as fallback) only.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -62,8 +69,104 @@ const toAs = new Map();
 for (const x of list) if (x.anilist_id && x.anisearch_id) toAs.set(+x.anilist_id, +x.anisearch_id);
 const todo = [...ids].filter((id) => toAs.has(id));
 console.log(`${todo.length} of them have an aniSearch page`);
+// map for the plugin: aniSearch id -> AniList id
+{
+  const m = {};
+  for (const x of list) if (x.anilist_id && x.anisearch_id) m[x.anisearch_id] = +x.anilist_id;
+  fs.writeFileSync(path.join(ROOT, "data/anisearch-map.json"), JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "Fribb/anime-lists", m }));
+  console.log(`anisearch-map: ${Object.keys(m).length} ids`);
+}
 
-// ---- 3. read the German release block
+// ---- 2b. official API
+const API = "https://api.anisearch.com/v1/anime";
+const API_UA = "GIGA-Seanime-plugin/1.22 (+https://github.com/meowmingo/GIGA)";
+const TOKEN = process.env.ANISEARCH_TOKEN || "";
+const apiHeaders = { "User-Agent": API_UA, Accept: "application/json", ...(TOKEN ? { Authorization: "Bearer " + TOKEN } : {}) };
+let apiCalls = 0, apiDaily = TOKEN ? 1000 : 140;
+async function api(url) {
+  for (let a = 0; a < 3; a++) {
+    let r;
+    try { r = await fetch(url, { headers: apiHeaders, signal: AbortSignal.timeout(60000) }); } catch (e) { if (a === 2) throw e; await sleep(5000); continue; }
+    apiCalls++;
+    if (r.status === 429) {
+      const wait = +r.headers.get("retry-after") || 0;
+      if (wait > 0 && wait <= 120) { await sleep(wait * 1000 + 500); continue; }
+      const e = new Error("rate limited (retry after " + wait + " s)"); e.limited = true; throw e;
+    }
+    if (r.status !== 200) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+    return await r.json();
+  }
+  throw new Error("failed");
+}
+// German release status names, in German (lang=de) or English
+function relStatus(s) {
+  s = String(s || "").toLowerCase();
+  if (/lauf|ongoing|airing|running|current|publishing/.test(s)) return "running";
+  if (/paus|hiatus|hold/.test(s)) return "paused";
+  if (/abgebr|cancel|abort|discontinued/.test(s)) return "cancelled";
+  if (/angek|announc|upcoming|planned|not yet/.test(s)) return "announced";
+  if (/abgeschl|complete|finish|ended/.test(s)) return "done";
+  return "";
+}
+const isoDate = (d) => { const m = String(d || "").match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return null; if (m[2] === "00") return null; return `${m[1]}-${m[2]}-${m[3] === "00" ? "01" : m[3]}`; };
+async function viaApi() {
+  const dubs = await api(API + "/dubs");
+  const deOf = {};
+  for (const [asId, v] of Object.entries(dubs || {})) {
+    if (!v) continue;
+    for (const k of ["canceled", "paused", "planned", "dubbed"]) if (Array.isArray(v[k]) && v[k].includes("de")) { deOf[asId] = k; break; }
+  }
+  console.log(`API dubs: ${Object.keys(dubs).length} titles, German: ${Object.values(deOf).filter((x) => x === "dubbed").length} dubbed, ${Object.values(deOf).filter((x) => x === "planned").length} planned, ${Object.values(deOf).filter((x) => x === "paused").length} paused, ${Object.values(deOf).filter((x) => x === "canceled").length} cancelled`);
+  const out = {};
+  const need = [];
+  for (const id of todo) {
+    const asId = toAs.get(id), k = deOf[asId];
+    if (!k) continue;
+    const prev = (old.shows || {})[id];
+    const base = { st: k === "planned" ? "announced" : k === "paused" ? "paused" : k === "canceled" ? "cancelled" : (prev && prev.st) || "done", from: prev ? prev.from : null, to: prev ? prev.to : null, pub: prev ? prev.pub : "", as: asId };
+    out[id] = base;
+    // details only where they can change: new entries, announced, running, paused, or a status change
+    if (!prev || ["announced", "running", "paused"].includes(prev.st) || (k === "dubbed" && prev.st !== "running" && prev.st !== "done") || !prev.from) need.push(id);
+  }
+  // most useful first: announced/running/paused, then new ones
+  need.sort((a, b) => (["running", "announced", "paused"].includes(out[a].st) ? 0 : 1) - (["running", "announced", "paused"].includes(out[b].st) ? 0 : 1));
+  let det = 0, detFail = 0;
+  for (const id of need) {
+    if (Date.now() > DEADLINE || apiCalls >= apiDaily) break;
+    await sleep(TOKEN ? 5200 : 10500);
+    let d;
+    try { d = await api(`${API}/${out[id].as}?lang=de`); } catch (e) { detFail++; if (e.limited) { console.log("details: daily limit reached, stopping"); break; } continue; }
+    det++;
+    const r = (d && d.results && (Array.isArray(d.results) ? d.results[0] : Object.values(d.results)[0])) || null;
+    const de = r && r.releases && (r.releases.de || r.releases.DE);
+    if (!de) continue;
+    const st = relStatus(de.status);
+    const o = out[id];
+    if (st && o.st !== "cancelled" && o.st !== "paused") o.st = (deOf[o.as] === "dubbed" && st === "announced") ? "running" : st;
+    if (st === "cancelled") o.st = "cancelled";
+    o.from = isoDate(de.published_from) || o.from;
+    o.to = isoDate(de.published_to) || o.to;
+    const pubs = Array.isArray(de.publishers) ? de.publishers.map((p) => p && p.name).filter(Boolean) : [];
+    if (pubs.length) o.pub = pubs.join(", ");
+  }
+  console.log(`details: ${det} read, ${detFail} failed, ${need.length - det - detFail} left for next time (API calls ${apiCalls})`);
+  return out;
+}
+
+let apiShows = null;
+if (process.env.MODE !== "html") {
+  try { apiShows = await viaApi(); } catch (e) { console.log("aniSearch API not usable (" + e.message + "), falling back to the aniSearch.de pages"); }
+}
+if (apiShows) {
+  const shows = apiShows;
+  for (const [id, v] of Object.entries(old.shows || {})) if (!(id in shows) && !toAs.has(+id)) shows[id] = v;
+  const count = (st) => Object.values(shows).filter((v) => v.st === st).length;
+  fs.writeFileSync(OUT, JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: "aniSearch API", shows }));
+  console.log(`German dubs: ${Object.keys(shows).length} · running ${count("running")} · announced ${count("announced")} · paused ${count("paused")} · done ${count("done")} · cancelled ${count("cancelled")}`);
+  process.exit(0);
+}
+
+// ---- 3. fallback: read the German release block on the show pages
 const STATUS = { "angekündigt": "announced", "laufend": "running", "pausiert": "paused", "abgeschlossen": "done", "abgebrochen": "cancelled" };
 const toIso = (d) => { const m = String(d || "").match(/(\d{2})\.(\d{2})\.(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
 function decode(s) {
