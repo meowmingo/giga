@@ -2800,7 +2800,7 @@ setInterval(render,60000);render()})();</script></body></html>`
         }
 
         // ---- Seanime version guard
-        const GIGA_VERSION = "1.24.1"
+        const GIGA_VERSION = "1.24.2"
         const GIGA_MIN = "3.10.6" // fixes crashes when plugins edit collections (#1011)
         let seaVer = ""
         try { seaVer = String($app.getVersion() || "") } catch (e) { }
@@ -3517,72 +3517,110 @@ if(window.webview)window.webview.on("tonight",function(x){render(x)});
         ctx.setTimeout(() => { push123(); checkDubComplete(); loadDiscover() }, 15000)
         try { if (cronMode === "cron" && !ctx.cron.hasStarted()) ctx.cron.start() } catch (e) { hErr("cron", e) }
 
-        tray.render(() => trayView === "dubs" ? dubsView() : trayView === "check" ? checkView() : trayView === "ready" ? readyView() : trayView === "new" ? newDubsView() : trayView === "sequels" ? sequelsView() : trayView === "health" ? healthView() : trayView === "binge" ? bingeView() : tray.stack([
-            ttxt("GIGA", { style: { fontWeight: "700", fontSize: "1rem" } }),
-            tray.flex([
-                prefs.ready ? tbtn("🇩🇪 Ready in German", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ready", () => { trayView = "ready"; readyPage = 0; tray.update() }) }) : ttxt(""),
-                prefs.alerts ? tbtn("🔔 New" + (newDubs.length ? " (" + newDubs.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-new", () => { trayView = "new"; tray.update() }) }) : ttxt(""),
-                prefs.dsOn ? tbtn("🎙️ Dub schedule", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds", () => { trayView = "dubs"; tray.update() }) }) : ttxt(""),
-                prefs.checklist ? tbtn("✅ Checklist", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-check", () => { trayView = "check"; trayCheckPage = 0; computeAllChecks(); tray.update() }) }) : ttxt(""),
-                prefs.sequels ? tbtn("➡️ Sequels" + (sequels.length ? " (" + sequels.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-sequels", () => { trayView = "sequels"; tray.update() }) }) : ttxt(""),
-                prefs.dubDone ? tbtn("🍿 Ready to binge" + (binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length ? " (" + binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-binge", () => { trayView = "binge"; tray.update() }) }) : ttxt(""),
-                tbtn("📅 Copy dub calendar", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ics", () => copyIcs()) }),
-                tbtn("🩺 Health", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-health", () => { trayView = "health"; tray.update() }) }),
-            ], { gap: 2, style: { flexWrap: "wrap" } }),
-            tray.flex([
-                tbtn("🎲 Surprise me", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-surprise-planning", () => surprise(["PLANNING"])) }),
-                tbtn("🎲 Any list", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-surprise-any", () => surprise(null)) }),
-            ], { gap: 2 }),
-            ttxt("Surprise me opens a random anime from your Planning list.", { style: { fontSize: ".75rem", opacity: ".6" } }),
-            tray.switch("German dub badges", { fieldRef: fGerman }),
-            tbtn("Show hidden German dub pills again", { intent: "gray-subtle", size: "sm",
-                onClick: ctx.eventHandler("giga-unhide-all", () => { unhidePill(""); ctx.toast.success("All German dub pills are shown again") }) }),
-            tray.switch("Dub badges on covers", { fieldRef: fDubOn }),
-            tray.select("Dub language", { options: DUB_LANGS.map(l => ({ label: l[0].toUpperCase() + l.slice(1), value: l })), fieldRef: fDubLang }),
-            tray.select("Confidence", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fDubConf }),
-            tray.select("Badge position", { options: [{ label: "Beside (left)", value: "beside" }, { label: "Below", value: "below" }], fieldRef: fDubPos }),
-            tray.select("Badge color", { options: [{ label: "Default (Indigo)", value: "default" }, { label: "Green", value: "green" }, { label: "Red", value: "red" }, { label: "Blue", value: "blue" }, { label: "Orange", value: "orange" }], fieldRef: fDubColor }),
-            tbtn("Save & reload dub badges", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-dub-save", () => {
-                const langChanged = fDubLang.current !== dub.lang || fDubConf.current !== dub.conf
-                dub.enabled = fDubOn.current; dub.lang = fDubLang.current; dub.conf = fDubConf.current; dub.pos = fDubPos.current; dub.color = fDubColor.current
-                try { $storage.set("giga.dub", dub) } catch (e) { }
-                if (langChanged || !dubReady) loadDubData(); else resetCoverBadges()
-            }) }),
-            ttxt("Dub data: " + dubStatus + " · MyDubList (CC BY 4.0)", { style: { fontSize: ".72rem", opacity: ".6" } }),
-            heading("Torrents"),
-            tray.switch("Torrent filter chips", { fieldRef: fFilters }),
-            tray.switch("✨ Pick for me button", { fieldRef: fPick }),
-            tray.select("Pick for me prefers", { options: [{ label: "German audio", value: "german" }, { label: "English dub", value: "english" }, { label: "Japanese (no preference)", value: "none" }], fieldRef: fPickAudio }),
-            tray.switch("Remember chips per anime", { fieldRef: fRemember }),
-            heading("Browsing"),
-            tray.switch("Watch order panel on anime pages", { fieldRef: fOrder }),
-            tray.switch("Hide Completed & Dropped in Discover", { fieldRef: fHideSeen }),
-            tray.switch("Airing countdown on cards", { fieldRef: fCountdown }),
-            tray.switch("Ready in German list", { fieldRef: fReady }),
-            tray.switch("German dub alerts", { fieldRef: fAlerts }),
-            tray.switch("Sequel alerts", { fieldRef: fSequels }),
-            tray.switch("Watching checklist (G menu + My Lists)", { fieldRef: fChecklist }),
-            tray.switch("Smoother cards & scrollbars", { fieldRef: fPolish }),
-            heading("1.22"),
-            tray.switch("Right-click menu on anime cards", { fieldRef: fMenus }),
-            tray.switch("Give way to Seanime & other plugins (sequels, watch order, English badges)", { fieldRef: fGive }),
-            tray.switch("German dub status from aniSearch (live, once a day)", { fieldRef: fAsApi }),
-            heading("1.23"),
-            tray.switch("\"Dub\" episode tab on anime pages", { fieldRef: fEpTab }),
-            tray.switch("Missing episodes: only count what your dub has", { fieldRef: fDubMissing }),
-            tray.switch("Alert when a dub completes for Paused/Planning shows", { fieldRef: fDubDone }),
-            tray.switch("Dub rows on the Discover page", { fieldRef: fDisc }),
-            heading("1.24"),
-            tray.switch("Tonight page in the sidebar", { fieldRef: fTonight }),
-            tray.switch("Dub catch-up plans (Tonight page)", { fieldRef: fPlanner }),
-            tray.switch("Dub stats by language (Tonight page)", { fieldRef: fStats }),
-            tray.select("Auto-picked torrents: prefer dub audio", { options: [{ label: "Off", value: "off" }, { label: "Auto (German if dubbed, else English)", value: "auto" }, { label: "German", value: "german" }, { label: "English", value: "english" }], fieldRef: fTor }),
-            ttxt("AnimeSchedule (optional): paste your own app token from animeschedule.net → Settings → API for exact English dub times and delays. It's stored only in your Seanime." + (safeGet("giga.aschToken") ? " A token is saved." : ""), small),
-            tray.input({ placeholder: "AnimeSchedule app token", fieldRef: fAschToken }),
-            tbtn(safeGet("giga.aschToken") ? "Save / replace token (empty = remove)" : "Save token", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-asch-save", () => saveAschToken()) }),
-            tray.select("English dub confidence (MyDubList)", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fEnConf }),
-            ttxt("Don't like 1.6? Every new feature has a switch above. Full rollback: see the GIGA README.", small),
-        ], { gap: 3 }))
+        // ---- G menu: main view (actions) and settings (all switches, grouped by topic)
+        function problemsCount() { let n = 0; for (const k in HEALTH) { const h = HEALTH[k]; if (h.err && (!h.ok || h.errAt > h.ok) && !/daily limit/.test(h.err)) n++ } return n }
+        function navBtn(label, view, intent, extra) {
+            return tbtn(label, { intent: intent || "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-nav-" + view, () => { if (extra) extra(); trayView = view; tray.update() }) })
+        }
+        function mainView() {
+            const bingeN = binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length
+            const probs = problemsCount()
+            const sec = (t) => ttxt(t, { style: { fontSize: ".7rem", fontWeight: "700", letterSpacing: ".06em", textTransform: "uppercase", opacity: ".45", marginTop: ".3rem" } })
+            const row = (items) => tray.flex(items.filter(Boolean), { gap: 2, style: { flexWrap: "wrap" } })
+            return tray.stack([
+                tray.flex([
+                    ttxt("GIGA", { style: { fontWeight: "700", fontSize: "1rem", flex: "1" } }),
+                    ttxt(probs ? "⚠️ " + probs + " problem" + (probs === 1 ? "" : "s") : "🟢 all good", { style: { fontSize: ".72rem", opacity: ".7" } }),
+                ], { gap: 2, style: { alignItems: "center" } }),
+                sec("Watch"),
+                row([
+                    prefs.checklist ? navBtn("✅ Checklist", "check", "primary-subtle", () => { trayCheckPage = 0; computeAllChecks() }) : null,
+                    prefs.ready ? navBtn("🇩🇪 Ready in German", "ready", "primary-subtle", () => { readyPage = 0 }) : null,
+                    prefs.dubDone ? navBtn("🍿 Ready to binge" + (bingeN ? " (" + bingeN + ")" : ""), "binge") : null,
+                ]),
+                row([
+                    tbtn("🎲 Surprise me", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-surprise-planning", () => surprise(["PLANNING"])) }),
+                    tbtn("🎲 Any list", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-surprise-any", () => surprise(null)) }),
+                ]),
+                prefs.tonight ? ttxt("🌙 Tonight is in Seanime's sidebar: what's out in German or English right now.", small) : null,
+                sec("Dubs"),
+                row([
+                    prefs.dsOn ? navBtn("🎙️ Dub schedule", "dubs", "primary-subtle") : null,
+                    prefs.alerts ? navBtn("🔔 New German eps" + (newDubs.length ? " (" + newDubs.length + ")" : ""), "new") : null,
+                    prefs.sequels ? navBtn("➡️ Sequels" + (sequels.length ? " (" + sequels.length + ")" : ""), "sequels") : null,
+                    tbtn("📅 Copy dub calendar", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ics", () => copyIcs()) }),
+                ]),
+                sec("More"),
+                row([
+                    navBtn("⚙️ Settings", "settings"),
+                    navBtn("🩺 Health" + (probs ? " (" + probs + ")" : ""), "health"),
+                ]),
+            ].filter(Boolean), { gap: 2 })
+        }
+        function settingsView() {
+            const sec = (t) => ttxt(t, { style: { fontWeight: "700", fontSize: ".82rem", marginTop: ".6rem" } })
+            const note = (t) => ttxt(t, { style: { fontSize: ".72rem", opacity: ".6" } })
+            const CONF = [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }]
+            return tray.stack([
+                tray.flex([
+                    tbtn("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-set", () => { trayView = "main"; tray.update() }) }),
+                    ttxt("⚙️ Settings", { style: { fontWeight: "700" } }),
+                ], { gap: 2 }),
+                sec("🇩🇪 German dubs"),
+                tray.switch("German dub tags on cards & anime pages", { fieldRef: fGerman }),
+                tray.switch("German dub status from aniSearch (live, once a day)", { fieldRef: fAsApi }),
+                tray.switch("Alerts for new German episodes", { fieldRef: fAlerts }),
+                tray.switch("\"Ready in German\" list", { fieldRef: fReady }),
+                tbtn("Show hidden German dub tags again", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-unhide-all", () => { unhidePill(""); ctx.toast.success("All German dub tags are shown again") }) }),
+                note("German dates on the schedule and aniSearch alerts: 🎙️ Dub schedule → 🇩🇪 German dubs."),
+                sec("🎙️ Cover badges (MyDubList)"),
+                tray.switch("Dub badge on covers", { fieldRef: fDubOn }),
+                tray.select("Language", { options: DUB_LANGS.map(l => ({ label: l[0].toUpperCase() + l.slice(1), value: l })), fieldRef: fDubLang }),
+                tray.select("Confidence", { options: CONF, fieldRef: fDubConf }),
+                tray.select("Position", { options: [{ label: "Beside (left)", value: "beside" }, { label: "Below", value: "below" }], fieldRef: fDubPos }),
+                tray.select("Color", { options: [{ label: "Default (Indigo)", value: "default" }, { label: "Green", value: "green" }, { label: "Red", value: "red" }, { label: "Blue", value: "blue" }, { label: "Orange", value: "orange" }], fieldRef: fDubColor }),
+                tbtn("Save & reload badges", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-dub-save", () => {
+                    const langChanged = fDubLang.current !== dub.lang || fDubConf.current !== dub.conf
+                    dub.enabled = fDubOn.current; dub.lang = fDubLang.current; dub.conf = fDubConf.current; dub.pos = fDubPos.current; dub.color = fDubColor.current
+                    try { $storage.set("giga.dub", dub) } catch (e) { }
+                    if (langChanged || !dubReady) loadDubData(); else resetCoverBadges()
+                }) }),
+                tray.select("English dub list confidence (checklist, Tonight, Dub tab)", { options: CONF, fieldRef: fEnConf }),
+                note("Dub data: " + dubStatus + " · MyDubList (CC BY 4.0)"),
+                sec("📺 Anime pages"),
+                tray.switch("\"Dub\" episode tab", { fieldRef: fEpTab }),
+                tray.switch("Watch order panel", { fieldRef: fOrder }),
+                tray.switch("Airing countdown on cards", { fieldRef: fCountdown }),
+                tray.switch("Smoother cards & scrollbars", { fieldRef: fPolish }),
+                sec("📋 Lists & alerts"),
+                tray.switch("Watching checklist (G menu + My Lists)", { fieldRef: fChecklist }),
+                tray.switch("Sequel alerts", { fieldRef: fSequels }),
+                tray.switch("Alert when a dub completes (Paused/Planning)", { fieldRef: fDubDone }),
+                tray.switch("Missing episodes: only what your dub has", { fieldRef: fDubMissing }),
+                tray.switch("Hide Completed & Dropped in Discover", { fieldRef: fHideSeen }),
+                tray.switch("Dub rows on the Discover page", { fieldRef: fDisc }),
+                sec("🌙 Tonight page"),
+                tray.switch("Tonight in the sidebar", { fieldRef: fTonight }),
+                tray.switch("Dub catch-up plans", { fieldRef: fPlanner }),
+                tray.switch("Dub stats by language", { fieldRef: fStats }),
+                sec("🧲 Torrents"),
+                tray.switch("Filter chips", { fieldRef: fFilters }),
+                tray.switch("✨ Pick for me button", { fieldRef: fPick }),
+                tray.select("Pick for me prefers", { options: [{ label: "German audio", value: "german" }, { label: "English dub", value: "english" }, { label: "Japanese (no preference)", value: "none" }], fieldRef: fPickAudio }),
+                tray.switch("Remember chips per anime", { fieldRef: fRemember }),
+                tray.select("Auto-picked torrents prefer dub audio", { options: [{ label: "Off", value: "off" }, { label: "Auto (German if dubbed, else English)", value: "auto" }, { label: "German", value: "german" }, { label: "English", value: "english" }], fieldRef: fTor }),
+                sec("🔌 Other"),
+                tray.switch("Right-click menu on anime cards", { fieldRef: fMenus }),
+                tray.switch("Give way to Seanime & other plugins", { fieldRef: fGive }),
+                note("Sequels from Seanime's own list, watch order hidden when another watch order plugin shows, English cover badge dropped where another plugin has one. German always stays."),
+                sec("🗓️ AnimeSchedule (optional)"),
+                note("Your own app token from animeschedule.net → your profile → Settings → API, for exact English dub times and delays. Stored only in your Seanime." + (safeGet("giga.aschToken") ? " A token is saved." : "")),
+                tray.input({ placeholder: "AnimeSchedule app token", fieldRef: fAschToken }),
+                tbtn(safeGet("giga.aschToken") ? "Save / replace (empty = remove)" : "Save token", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-asch-save", () => saveAschToken()) }),
+                note("Going back to an older GIGA: see the rollback links in the GIGA README."),
+            ], { gap: 2 })
+        }
+        tray.render(() => trayView === "dubs" ? dubsView() : trayView === "check" ? checkView() : trayView === "ready" ? readyView() : trayView === "new" ? newDubsView() : trayView === "sequels" ? sequelsView() : trayView === "health" ? healthView() : trayView === "binge" ? bingeView() : trayView === "settings" ? settingsView() : mainView())
 
         // ---------------------------------------------------------------- observers
         const CARD = "[data-media-id][data-media-type=\"anime\"]"
