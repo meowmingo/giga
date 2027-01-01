@@ -149,6 +149,12 @@ async function viaApi() {
     const pubs = Array.isArray(de.publishers) ? de.publishers.map((p) => p && p.name).filter(Boolean) : [];
     if (pubs.length) o.pub = pubs.join(", ");
   }
+  // a German start still ahead means announced, whatever else the entry says; a lone date is a start, not an end
+  const today = new Date().toISOString().slice(0, 10);
+  for (const o of Object.values(out)) {
+    if (o.to && o.to === o.from && o.st !== "done") o.to = null;
+    if (o.from && o.from > today && o.st !== "cancelled" && o.st !== "paused") o.st = "announced";
+  }
   console.log(`details: ${det} read, ${detFail} failed, ${need.length - det - detFail} left for next time (API calls ${apiCalls})`);
   return out;
 }
