@@ -145,6 +145,46 @@ function init() {
         e.next()
     })
 
+    // Missing episodes (library): episodes your dub doesn't have yet go to "silenced" instead of "missing"
+    $app.onMissingEpisodes((e) => {
+        try {
+            const cfg = $store.get("giga.dubMissing")
+            const mi = e.missingEpisodes
+            if (cfg && cfg.on && cfg.m && mi && mi.episodes && mi.episodes.length) {
+                const keep = [], sil = []
+                const old = mi.silencedEpisodes || []
+                for (let i = 0; i < old.length; i++) sil.push(old[i])
+                let moved = 0
+                for (let i = 0; i < mi.episodes.length; i++) {
+                    const ep = mi.episodes[i]
+                    const id = ep && ep.baseAnime && ep.baseAnime.id
+                    const lim = id ? cfg.m[String(id)] : undefined
+                    if (lim !== undefined && Number(ep.episodeNumber) > Number(lim)) { sil.push(ep); moved++ } else keep.push(ep)
+                }
+                if (moved) { mi.episodes = keep; mi.silencedEpisodes = sil }
+                $store.set("giga.dubMissingHidden", moved)
+            }
+        } catch (err) { }
+        e.next()
+    })
+
+    // Discord status: add the dub language
+    $app.onDiscordPresenceAnimeActivityRequested((e) => {
+        try {
+            const r = $store.get("giga.rpc")
+            const a = e.animeActivity
+            if (r && r.on && a && a.id) {
+                const id = String(a.id), n = Number(a.episodeNumber) || 0
+                const de = r.de ? r.de[id] : undefined, en = r.en ? r.en[id] : undefined
+                let lang = ""
+                if ((r.mode === "german" || r.mode === "auto") && de !== undefined && n <= de) lang = "German Dub"
+                else if ((r.mode === "english" || r.mode === "auto") && en !== undefined && n <= en) lang = "English Dub"
+                if (lang && String(e.state || "").indexOf(lang) === -1) e.state = (e.state ? String(e.state) + " · " : "") + lang
+            }
+        } catch (err) { }
+        e.next()
+    })
+
     // Seanime's own "missed sequels" list: GIGA uses it instead of looking sequels up itself
     $app.onListMissedSequels((e) => {
         try {
@@ -173,7 +213,7 @@ function init() {
         const ANISEARCH_DUB = new Set([1,5,6,7,15,19,20,21,24,26,27,30,31,32,33,43,44,46,47,48,49,50,51,52,54,59,60,63,64,66,67,68,71,72,90,93,97,98,109,117,121,134,142,145,147,149,150,152,154,155,156,157,161,163,164,165,166,167,174,177,182,189,190,191,192,198,199,202,203,205,206,207,208,210,211,213,214,222,223,225,226,227,235,236,237,239,240,243,249,256,257,267,268,269,270,272,274,283,287,288,297,298,302,303,304,306,307,310,317,320,321,322,323,329,336,338,339,342,345,350,351,355,365,366,368,371,372,377,380,381,382,385,387,389,393,401,405,412,415,416,417,418,420,430,431,433,437,438,441,442,448,449,450,451,452,457,459,460,461,462,463,464,465,467,468,481,484,486,492,493,499,502,507,512,513,514,517,522,523,527,528,530,531,532,534,535,536,537,539,540,543,544,548,551,552,565,570,571,572,578,585,588,594,595,596,597,599,603,617,618,620,629,647,659,669,673,678,732,734,736,740,741,743,746,747,753,755,759,770,777,779,780,781,790,792,793,801,807,808,811,812,813,824,828,830,849,853,856,857,859,861,866,867,868,869,870,874,875,877,883,885,887,888,889,891,892,894,895,896,897,898,899,900,901,902,903,904,905,906,907,916,917,934,935,936,937,942,953,958,963,969,972,985,986,987,996,997,1003,1006,1016,1029,1030,1031,1033,1034,1048,1049,1050,1051,1078,1079,1080,1081,1084,1095,1096,1101,1107,1108,1117,1118,1119,1120,1121,1122,1132,1138,1140,1143,1146,1148,1157,1164,1167,1170,1171,1172,1175,1182,1191,1194,1195,1208,1209,1210,1212,1217,1224,1232,1239,1240,1245,1247,1248,1251,1252,1256,1261,1269,1279,1285,1286,1292,1303,1313,1327,1331,1333,1335,1339,1344,1350,1352,1357,1358,1359,1361,1362,1363,1364,1365,1366,1367,1371,1374,1383,1384,1386,1388,1390,1401,1403,1412,1417,1419,1430,1434,1436,1438,1441,1444,1448,1456,1462,1469,1470,1471,1474,1475,1476,1477,1478,1479,1487,1498,1499,1505,1506,1510,1512,1519,1520,1521,1526,1527,1530,1531,1533,1535,1538,1546,1548,1550,1559,1564,1565,1566,1572,1575,1582,1614,1619,1638,1645,1663,1665,1668,1669,1675,1681,1685,1686,1689,1696,1699,1702,1709,1723,1726,1731,1732,1735,1760,1761,1763,1767,1770,1773,1774,1777,1784,1788,1793,1794,1795,1796,1797,1798,1815,1816,1817,1818,1821,1822,1827,1829,1834,1840,1853,1862,1887,1889,1894,1896,1904,1906,1943,1951,1956,1957,1972,2000,2001,2021,2025,2030,2033,2041,2055,2107,2116,2127,2134,2136,2142,2144,2145,2148,2151,2154,2156,2163,2167,2171,2174,2178,2185,2189,2191,2201,2221,2224,2225,2226,2231,2236,2240,2262,2264,2265,2273,2275,2276,2279,2281,2282,2286,2298,2311,2313,2324,2325,2331,2332,2333,2334,2343,2352,2353,2357,2359,2360,2361,2368,2371,2373,2385,2386,2395,2397,2404,2418,2420,2427,2430,2432,2433,2434,2436,2438,2448,2449,2460,2472,2476,2480,2486,2487,2490,2530,2533,2539,2542,2543,2544,2545,2546,2547,2548,2549,2551,2553,2554,2556,2557,2558,2559,2561,2565,2566,2567,2568,2569,2570,2571,2572,2573,2574,2575,2576,2577,2578,2579,2581,2588,2589,2593,2594,2611,2612,2618,2623,2685,2746,2755,2759,2783,2787,2788,2793,2813,2814,2815,2822,2823,2824,2826,2827,2831,2836,2841,2842,2847,2848,2858,2864,2868,2869,2870,2872,2873,2882,2884,2889,2890,2892,2904,2905,2912,2913,2917,2933,2936,2941,2952,2956,2959,2961,2962,2966,2969,2979,2993,3010,3012,3024,3027,3043,3048,3053,3054,3056,3062,3063,3070,3078,3086,3088,3089,3092,3093,3108,3110,3112,3132,3138,3140,3162,3186,3194,3199,3201,3220,3231,3254,3286,3302,3307,3312,3313,3315,3317,3323,3324,3328,3342,3354,3367,3385,3396,3402,3403,3428,3434,3442,3446,3454,3455,3457,3478,3485,3488,3508,3526,3527,3529,3532,3536,3537,3541,3542,3543,3556,3562,3563,3564,3576,3581,3584,3586,3588,3624,3648,3652,3667,3680,3710,3711,3712,3720,3723,3751,3752,3755,3757,3760,3761,3782,3783,3784,3785,3786,3791,3809,3810,3812,3826,3828,3836,3842,3843,3847,3848,3895,3896,3908,3918,3919,3922,3927,3940,3941,3942,3944,3953,3970,3995,4000,4026,4059,4060,4061,4063,4083,4084,4087,4094,4106,4138,4155,4164,4178,4181,4182,4196,4199,4214,4224,4246,4260,4280,4282,4312,4358,4437,4447,4468,4472,4481,4492,4498,4513,4514,4515,4581,4584,4599,4607,4614,4615,4616,4644,4653,4654,4672,4675,4699,4700,4718,4729,4731,4752,4763,4765,4775,4800,4814,4817,4822,4824,4835,4898,4901,4948,4962,4970,4991,5006,5025,5027,5034,5042,5081,5084,5090,5098,5108,5114,5136,5167,5178,5194,5204,5205,5211,5256,5277,5285,5291,5306,5321,5333,5337,5341,5355,5356,5383,5423,5455,5460,5496,5530,5542,5565,5611,5630,5649,5680,5681,5686,5687,5764,5890,5924,5958,5962,5998,6007,6033,6046,6072,6114,6115,6120,6127,6172,6178,6205,6211,6213,6286,6325,6344,6351,6372,6381,6392,6421,6467,6531,6547,6558,6572,6581,6593,6609,6610,6634,6637,6671,6675,6685,6690,6695,6702,6707,6746,6747,6793,6811,6855,6862,6867,6875,6877,6880,6899,6918,6919,6920,6922,6927,6951,6954,7004,7054,7088,7162,7178,7252,7264,7265,7279,7311,7314,7334,7336,7472,7580,7593,7625,7674,7695,7711,7729,7779,7791,7817,7858,7897,8039,8074,8115,8142,8240,8245,8246,8247,8277,8293,8310,8373,8407,8410,8425,8438,8460,8487,8494,8507,8584,8624,8764,8841,8861,8937,8963,8964,8993,8995,9041,9107,9135,9181,9253,9289,9332,9355,9362,9365,9366,9367,9479,9488,9513,9515,9544,9548,9549,9575,9617,9734,9737,9744,9756,9760,9917,9919,9926,9936,9941,9963,9989,10015,10029,10067,10076,10087,10162,10259,10330,10370,10389,10417,10418,10483,10490,10589,10620,10659,10681,10686,10702,10719,10721,10740,10763,10790,10793,10794,10863,11005,11061,11077,11111,11113,11123,11177,11255,11266,11285,11307,11319,11359,11433,11441,11499,11553,11577,11617,11633,11697,11701,11705,11737,11741,11743,11755,11757,11759,11763,11771,11887,11969,11981,12029,12049,12117,12189,12191,12355,12413,12445,12449,12467,12477,12549,12671,12715,12859,12917,12967,12979,13161,13201,13203,13215,13231,13239,13271,13331,13333,13357,13365,13391,13469,13601,13663,13667,13759,14027,14075,14093,14123,14131,14175,14189,14345,14355,14467,14513,14629,14657,14669,14713,14719,14735,14741,14751,14813,14829,14837,14967,15037,15039,15119,15225,15227,15323,15335,15377,15411,15451,15489,15565,15583,15809,15811,15813,15847,16001,16049,16067,16201,16239,16397,16417,16498,16512,16560,16570,16592,16662,16664,16678,16680,16694,16762,16782,16870,16894,16904,16916,16934,17115,17157,17265,17269,17641,17657,17821,17831,17873,17895,17909,17919,18001,18115,18151,18153,18247,18273,18277,18325,18397,18411,18429,18441,18507,18617,18619,18671,18679,18851,18893,18897,19099,19103,19109,19115,19123,19163,19255,19291,19365,19429,19603,19815,19951,19957,19959,20021,20057,20159,20442,20447,20455,20457,20458,20461,20462,20464,20467,20474,20485,20496,20506,20513,20514,20515,20519,20520,20521,20527,20534,20540,20546,20552,20553,20555,20572,20574,20588,20590,20594,20602,20603,20605,20606,20613,20614,20615,20617,20623,20626,20628,20629,20631,20632,20635,20638,20643,20644,20646,20650,20657,20661,20665,20666,20668,20670,20671,20677,20678,20683,20690,20695,20698,20701,20704,20705,20709,20711,20712,20714,20719,20724,20725,20727,20730,20741,20745,20750,20754,20755,20767,20769,20770,20771,20773,20774,20775,20778,20779,20786,20789,20790,20792,20796,20799,20806,20807,20811,20812,20815,20829,20832,20835,20839,20840,20845,20849,20850,20853,20862,20866,20872,20875,20876,20878,20881,20884,20889,20908,20910,20912,20913,20919,20920,20923,20926,20931,20932,20935,20938,20944,20954,20955,20956,20958,20960,20964,20965,20966,20968,20978,20981,20992,20993,20994,20995,20997,21003,21007,21049,21055,21057,21058,21064,21066,21073,21077,21078,21087,21091,21092,21093,21096,21098,21105,21109,21110,21116,21123,21127,21128,21131,21132,21140,21143,21155,21158,21169,21170,21175,21180,21188,21190,21191,21192,21196,21201,21202,21220,21221,21230,21234,21235,21236,21247,21249,21256,21258,21264,21265,21266,21269,21270,21271,21275,21279,21290,21291,21311,21318,21319,21325,21326,21335,21338,21339,21340,21341,21348,21355,21356,21361,21364,21365,21376,21377,21378,21379,21380,21385,21387,21390,21394,21403,21410,21414,21416,21421,21425,21428,21450,21459,21462,21464,21466,21470,21485,21489,21493,21496,21498,21507,21509,21516,21518,21519,21521,21523,21540,21574,21584,21613,21639,21646,21647,21651,21660,21665,21676,21679,21683,21684,21685,21686,21688,21698,21699,21700,21701,21709,21711,21714,21717,21729,21730,21741,21742,21756,21771,21773,21776,21783,21788,21790,21791,21799,21815,21823,21825,21827,21830,21831,21838,21851,21855,21856,21857,21858,21860,21861,21869,21874,21875,21878,21894,87456,87488,87539,97592,97619,97621,97625,97634,97635,97645,97663,97668,97672,97673,97682,97757,97766,97767,97768,97773,97815,97832,97833,97863,97881,97886,97888,97907,97908,97911,97917,97918,97922,97938,97940,97981,97985,97986,97996,98005,98035,98073,98080,98202,98222,98249,98289,98298,98314,98320,98384,98436,98437,98443,98448,98449,98460,98480,98491,98497,98505,98527,98580,98603,98604,98635,98659,98707,98762,98776,98778,98814,98820,98856,98866,98873,98878,99088,99131,99147,99230,99255,99263,99302,99348,99394,99420,99423,99425,99426,99457,99468,99531,99539,99540,99586,99629,99634,99672,99693,99698,99699,99725,99726,99734,99750,99796,99817,99900,99916,99940,100004,100010,100049,100077,100112,100166,100178,100179,100182,100183,100240,100248,100251,100268,100269,100288,100298,100332,100341,100353,100356,100388,100401,100436,100451,100465,100469,100483,100523,100643,100653,100663,100665,100668,100673,100675,100684,100722,100723,100744,100745,100749,100773,100780,100785,100876,100878,100891,100977,100979,101004,101016,101102,101115,101117,101165,101166,101167,101213,101231,101249,101280,101281,101283,101291,101302,101316,101317,101337,101338,101347,101348,101349,101350,101361,101432,101470,101471,101474,101478,101500,101525,101571,101573,101597,101610,101705,101759,101874,101913,101918,101921,101922,102058,102060,102062,102159,102234,102351,102365,102397,102460,102473,102498,102501,102657,102658,102832,102835,102883,102891,102926,102939,102976,102977,103047,103049,103119,103139,103221,103222,103223,103275,103303,103354,103572,103588,103631,103632,103638,103871,103887,103900,104051,104157,104162,104174,104217,104243,104252,104253,104276,104307,104325,104454,104562,104578,104647,104679,104721,104722,105018,105096,105119,105143,105156,105190,105200,105228,105245,105310,105333,105334,105391,105595,105662,105807,106154,106169,106206,106240,106286,106287,106479,106494,106509,106625,106893,106896,106967,107012,107068,107202,107226,107313,107351,107371,107420,107625,107660,107663,107693,107717,107727,107905,107961,108241,108260,108307,108353,108356,108357,108388,108430,108450,108463,108465,108478,108487,108489,108511,108522,108553,108554,108577,108581,108598,108623,108626,108631,108632,108725,108759,108815,108852,108853,108928,108945,108981,108987,109020,109190,109217,109261,109321,109412,109418,109586,109639,109819,109911,109946,109963,109979,110173,110178,110224,110229,110265,110270,110277,110349,110350,110353,110354,110355,110364,110413,110547,110686,110732,110733,110810,110851,110857,111015,111048,111131,111312,111314,111321,111322,111729,111734,111762,111790,111939,111944,111954,111965,112023,112124,112125,112151,112153,112177,112300,112301,112323,112357,112444,112608,112609,112625,112641,112667,112686,112788,112803,112818,112930,113178,113286,113415,113425,113538,113595,113596,113653,113717,113813,113864,113917,113924,113936,113971,114043,114099,114194,114232,114236,114308,114340,114446,114448,114535,114564,114622,114745,114862,114963,115113,115230,115567,115715,115740,115794,116005,116006,116226,116242,116267,116287,116338,116415,116566,116588,116589,116605,116673,116674,116741,116742,116752,116756,116786,116867,116982,117002,117074,117193,117197,117343,117448,117533,117612,117756,117757,117989,118375,118390,118399,118419,118465,118743,118936,119056,119321,119661,119675,119683,119810,119837,119964,119978,120120,120209,120377,120608,120697,122349,122575,123147,123802,123899,124080,124140,124194,124195,124395,124410,124494,124786,124896,125206,125367,125426,125428,125440,125447,125838,126047,126289,126294,126438,126546,126659,126791,126830,127050,127090,127230,127271,127366,127368,127371,127399,127401,127619,127720,127911,127958,128034,128207,128223,128390,128400,128705,128712,128715,128740,128893,129188,129191,129192,129193,129196,129201,129874,129898,130050,130166,130253,130298,130586,130592,130706,130713,131096,131149,131182,131264,131518,131520,131573,131586,131646,131680,131681,131770,131930,131942,132052,132193,132232,132340,132405,132473,132474,132477,133175,133844,133845,133898,133965,134623,134732,135136,135429,135432,135643,135660,135806,135865,136080,136110,136149,136192,136302,136303,136430,136435,136436,136668,136707,136804,136829,136880,136947,137310,137667,137822,138056,138060,138103,138379,138565,138699,138899,139092,139095,139273,139369,139498,139518,139587,139589,139630,139643,139648,139804,140002,140005,140291,140340,140439,140457,140499,140501,140596,140960,140999,141166,141182,141208,141212,141351,141391,141400,141534,141821,141902,141949,142074,142095,142219,142329,142343,142455,142494,142598,142769,142770,142794,142838,142849,142853,142876,142984,143085,143103,143270,143277,143337,143598,143653,143846,144176,144533,144677,144932,145064,145139,145140,145545,145564,145604,145665,145728,145739,145815,146065,146066,146171,146206,146210,146233,146234,146323,146346,146489,146493,146637,146638,146646,146722,146850,146885,146921,146953,146984,147103,147105,147189,147571,147729,147814,147864,147885,148048,148080,148109,148116,148149,148465,148862,149073,149118,149326,150075,150103,150653,150654,150672,151040,151117,151126,151380,151384,151513,151639,151799,151801,151803,151806,151807,151847,151970,152677,153152,153288,153332,153339,153360,153406,153452,153518,153658,153687,153734,153791,153800,153845,153906,153930,154064,154116,154364,154392,154412,154473,154587,154745,154768,154924,154965,154967,154982,154983,154999,155015,155089,155168,155211,155389,155418,155645,155838,156001,156040,156067,156092,156415,156822,156841,156891,156896,157198,157371,157397,157960,158028,158166,158417,158539,158559,158641,158704,158709,158869,158870,158871,158898,158926,158927,158928,158931,159309,159322,159831,159926,160389,160831,161441,161474,161476,161645,161802,161964,162147,162669,162670,162694,162780,162803,162804,162904,162985,162987,162989,163024,163077,163078,163132,163134,163137,163138,163139,163144,163146,163147,163270,163327,163329,163542,163696,163785,163828,164212,164293,164702,165159,165254,165557,165790,166062,166104,166216,166240,166442,166452,166477,166521,166523,166531,166610,166613,166703,166710,166715,166794,166873,167141,167142,167143,167152,167336,167404,167418,167420,167486,168013,168092,168139,168345,168374,169228,169402,169417,169440,169441,169692,169754,169755,169826,169930,169931,169969,170083,170130,170206,170221,170535,170577,170695,170732,170891,170916,170942,171018,171025,171031,171038,171110,171115,171627,171630,171748,172019,172258,172355,172453,172463,173172,173388,173693,173694,173780,173935,174576,174653,174788,175035,175124,175198,175199,175443,175642,175914,175977,176158,176245,176273,176287,176292,176298,176301,176311,176496,176508,176509,177106,177132,177166,177191,177474,177506,177509,177580,177679,177689,177699,177709,177814,177887,177937,178005,178025,178083,178090,178434,178533,178550,178680,178754,178781,178788,178789,178868,178869,178886,179054,179062,179126,179297,179302,179344,179813,179828,179852,179955,179998,179999,180367,180436,180523,180745,180746,180829,181078,181244,181443,181444,181447,181839,181841,182060,182205,182206,182255,182300,182317,182469,182483,182578,182587,182896,183133,183161,183274,183291,183423,184237,184322,184356,184492,184560,184591,184639,184642,184718,184951,184989,185212,185213,185542,185613,185660,185692,185731,185736,185756,185773,185874,185880,186043,186181,186497,186541,186559,186621,186789,186794,186914,187052,187053,187054,187055,187267,187331,187538,187663,187892,187921,187941,188055,188056,188057,188058,188059,188066,188067,188076,188139,189046,189117,189123,189275,190054,190327,190569,190704,191788,192002,192809,193968,194829,195322,195516,195539,195571,195600,195604,196144,196935,197474,198113,198188,198369,198373,198939,198946,199029,199221,199448,199547,201903,202420,202955,204011,204066,204356,204389,204949,205909,206914,206919,207141,207254,208352,209669,211308,211711,212799,212888,213457].map(String))
 
         // ---------------------------------------------------------------- settings
-        const DEFAULTS = { checklist: true, sequels: true, german: true, filters: true, polish: true, pick: true, remember: true, ready: true, order: true, hideSeen: true, countdown: true, alerts: true, dsOn: true, dsWaitCw: false, dsMoveMissing: true, dsMarkDe: true, dsAlerts: true, asStatus: true, deSched: true, asAlerts: true, asApi: true, giveWay: true, menus: true, enConf: "normal" }
+        const DEFAULTS = { checklist: true, sequels: true, german: true, filters: true, polish: true, pick: true, remember: true, ready: true, order: true, hideSeen: true, countdown: true, alerts: true, dsOn: true, dsWaitCw: false, dsMoveMissing: true, dsMarkDe: true, dsAlerts: true, asStatus: true, deSched: true, asAlerts: true, asApi: true, giveWay: true, menus: true, enConf: "normal", epTab: true, dubMissing: true, dubDone: true, rpc: "off", discRows: true }
         const prefs = Object.assign({ pickAudio: "german", dsMode: "all", dsLabel: "mic" }, DEFAULTS, safeGet("giga.prefs") || {})
         function safeGet(key) { try { return $storage.get(key) } catch (e) { return undefined } }
         function savePrefs() { try { $storage.set("giga.prefs", prefs) } catch (e) { } }
@@ -2666,7 +2706,7 @@ setInterval(render,60000);render()})();</script></body></html>`
         }
 
         // ---- Seanime version guard
-        const GIGA_VERSION = "1.22.1"
+        const GIGA_VERSION = "1.23.0"
         const GIGA_MIN = "3.10.6" // fixes crashes when plugins edit collections (#1011)
         let seaVer = ""
         try { seaVer = String($app.getVersion() || "") } catch (e) { }
@@ -2792,8 +2832,8 @@ setInterval(render,60000);render()})();</script></body></html>`
             ], { gap: 0, style: { padding: ".35rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } })
             const now = Date.now()
             const recent = alq.stamps.filter(t => now - t < AL_WINDOW).length
-            const sources = ["German data", "aniSearch API", "aniSearch data", "dub schedule", "dubs", "English dubs", "season layout"]
-            const LABEL = { "German data": "German data (AniWorld)", "aniSearch API": "aniSearch live status", "aniSearch data": "aniSearch dates & publishers", "dub schedule": "English dub schedule", dubs: "MyDubList (cover badges)", "English dubs": "MyDubList English", "season layout": "Season layout" }
+            const sources = ["German data", "aniSearch API", "aniSearch data", "dub schedule", "dubs", "English dubs", "season layout", "discover rows"]
+            const LABEL = { "German data": "German data (AniWorld)", "aniSearch API": "aniSearch live status", "aniSearch data": "aniSearch dates & publishers", "dub schedule": "English dub schedule", dubs: "MyDubList (cover badges)", "English dubs": "MyDubList English", "season layout": "Season layout", "discover rows": "Discover dub rows" }
             const others = Object.keys(HEALTH).filter(k => sources.indexOf(k) === -1 && HEALTH[k].err)
             return tray.stack([
                 tray.flex([
@@ -2810,7 +2850,8 @@ setInterval(render,60000);render()})();</script></body></html>`
                     alq.lastErr ? tray.text("Last error: " + alq.lastErr, { style: { fontSize: ".72rem", color: "#fca5a5" } }) : tray.text("", small),
                 ], { gap: 0, style: { padding: ".35rem .5rem", borderRadius: ".5rem", background: "rgba(255,255,255,.04)" } }),
                 tray.text("Giving way: " + (prefs.giveWay ? (yieldOrder ? "watch order (" + yieldOrder + ") · " : "") + (yieldBadges ? yieldBadges + " English cover badges · " : "") + (nativeSeqUsed ? "sequels from Seanime" : "sequels: own check (Seanime's list not seen yet)") : "off"), small),
-                tray.text("Right-click menus: " + (cardMenus.length ? "ready" : "not available in this Seanime"), small),
+                tray.text("Right-click menus: " + (cardMenus.length ? "ready" : "not available in this Seanime") + " · Dub tab: " + (epTabOk ? "ready" : "not available") + " · Discover rows: " + (discView ? "ready" : "not available"), small),
+                tray.text("Missing episodes hidden (not in your dub yet): " + (Number($store.get("giga.dubMissingHidden")) || 0), small),
                 ...others.map(k => tray.text(k + ": " + HEALTH[k].err + " (" + ago(HEALTH[k].errAt) + ")", { style: { fontSize: ".72rem", color: "#fca5a5" } })),
                 tray.button("Copy report", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-h-copy", () => {
                     const lines = ["GIGA " + GIGA_VERSION + " · Seanime " + seaVer + " · " + cronMode]
@@ -2820,6 +2861,270 @@ setInterval(render,60000);render()})();</script></body></html>`
                 }) }),
             ], { gap: 2 })
         }
+
+        // ================================================================ 1.23
+        const fmtD = (d) => { const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" }) }
+        const fmtDT = (d) => { const x = new Date(d); return isNaN(x.getTime()) ? "" : x.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) }
+        // German / English availability of one episode, as short tags
+        function epDubTags(id, n) {
+            id = String(id); n = Number(n)
+            const tags = []
+            const g = GERMAN[id]
+            const a = AS_DE[id] ? asForShow(id) : null
+            if (g && g[0] > 0 && n <= g[0]) tags.push("🇩🇪 on AniWorld")
+            else if (a && a.next && n >= a.next.e) {
+                const cap = deCap(id)
+                const m = listMedia[id]
+                const airing = !!m && String(m.status || "").toUpperCase() === "RELEASING"
+                if (!cap || n <= cap + (airing ? 1 : 0)) tags.push("🇩🇪 ~" + fmtD(new Date(a.next.d).getTime() + (n - a.next.e) * 7 * 86400000) + " (est.)")
+            }
+            else if (a && a.st === "announced") tags.push("🇩🇪 announced" + (a.from ? " (" + a.from.split("-").reverse().join(".") + ")" : ""))
+            else if (!g && ANISEARCH_DUB.has(id)) tags.push("🇩🇪 dub exists (not on AniWorld)")
+            const mine = dsItems.filter(i => String(i.mediaId) === id && Number(i.episodeNumber) === n)
+            if (mine.length) {
+                const t = new Date(mine[0].dateTime).getTime()
+                tags.push(t <= Date.now() ? "🇬🇧 out" : "🇬🇧 " + fmtDT(t) + (mine[0].delayed ? " (delayed)" : ""))
+            } else if (hasEnglishDub(id)) {
+                const s = dsForShow(id)
+                if (s && n <= s.aired) tags.push("🇬🇧 out")
+                else if (!s) tags.push("🇬🇧 dubbed")
+            }
+            return tags
+        }
+
+        // ---- "Dub" episode tab on anime pages
+        let epTabOk = false
+        try {
+            if (ctx.anime && typeof ctx.anime.registerEntryEpisodeTab === "function") {
+                ctx.anime.registerEntryEpisodeTab({
+                    name: "Dub",
+                    shouldShow: (e) => {
+                        if (!prefs.epTab || !e || !e.mediaId) return false
+                        const id = String(e.mediaId), g = germanInfo(id)
+                        return !!((g && g.kind === "dub") || hasEnglishDub(id) || AS_DE[id])
+                    },
+                    onEpisodeCollection: (e) => {
+                        try {
+                            const col = e && e.episodeCollection
+                            const eps = col && col.episodes
+                            if (!eps) return col
+                            for (let i = 0; i < eps.length; i++) {
+                                const ep = eps[i]
+                                if (!ep) continue
+                                const tags = epDubTags(e.mediaId, ep.episodeNumber)
+                                const orig = String(ep.episodeTitle || "")
+                                ep.episodeTitle = (tags.length ? tags.join("  ·  ") : "no dub known yet") + (orig ? "  —  " + orig : "")
+                            }
+                            return col
+                        } catch (err) { hErr("dub tab", err); return undefined }
+                    },
+                    onSelectEpisode: (e) => { if (e && e.mediaId) ctx.screen.navigateTo("/entry", { id: String(e.mediaId), tab: "onlinestream" }) },
+                })
+                epTabOk = true
+            }
+        } catch (e) { hErr("dub tab", e) }
+
+        // ---- data for hooks: dub-aware missing episodes + Discord status
+        function push123() {
+            try {
+                const miss = {}, de = {}, en = {}
+                for (const id in listStatus) {
+                    const st = listStatus[id]
+                    if (st === "DROPPED" || st === "COMPLETED") continue
+                    const g = GERMAN[id]
+                    const m = listMedia[id]
+                    const total = Math.max(g ? g[1] : 0, m ? (Number(m.episodes) || 0) : 0)
+                    const s = dsForShow(id)
+                    if (g && g[0] > 0) de[id] = g[0]
+                    if (s) en[id] = s.aired; else if (hasEnglishDub(id)) en[id] = 9999
+                    const deRunning = !!(g && g[0] > 0 && total && g[0] < total)
+                    const enRunning = !!(s && s.next)
+                    if (deRunning || enRunning) miss[id] = Math.max(deRunning ? g[0] : 0, enRunning ? s.aired : 0)
+                }
+                $store.set("giga.dubMissing", { on: !!prefs.dubMissing, m: miss })
+                $store.set("giga.rpc", { on: prefs.rpc !== "off", mode: prefs.rpc || "off", de, en })
+            } catch (e) { hErr("hook data", e) }
+        }
+
+        // ---- dub complete for Paused / Planning shows -> alert + "Ready to binge"
+        let binge = safeGet("giga.binge") || []
+        function checkDubComplete() {
+            if (!listLoaded) return
+            const seenRaw = safeGet("giga.dubDone")
+            const first = !seenRaw
+            const seen = seenRaw || {}
+            const msgs = []
+            for (const id in listStatus) {
+                const st = listStatus[id]
+                if (st !== "PAUSED" && st !== "PLANNING") continue
+                const m = listMedia[id]
+                const langs = []
+                const g = germanInfo(id)
+                if (g && g.kind === "dub" && g.complete) langs.push("de")
+                const s = dsForShow(id)
+                if (s && !s.next && s.total && s.aired >= s.total) langs.push("en")
+                for (const l of langs) {
+                    const key = id + ":" + l
+                    if (seen[key]) continue
+                    seen[key] = Date.now()
+                    if (first) continue
+                    binge = [{ id, lang: l, at: Date.now() }].concat(binge.filter(x => !(x.id === id && x.lang === l))).slice(0, 40)
+                    msgs.push((l === "de" ? "🇩🇪 German" : "🇬🇧 English") + " dub complete: " + (m ? titleOf(m) : id) + " (" + (st === "PAUSED" ? "Paused" : "Planning") + ") is ready to binge")
+                }
+            }
+            try { $storage.set("giga.dubDone", seen); $storage.set("giga.binge", binge) } catch (e) { }
+            if (prefs.dubDone) msgs.slice(0, 5).forEach(msg => { try { ctx.notification.send(msg) } catch (e) { } })
+        }
+        async function moveToWatching(id) {
+            try {
+                await alCall(() => $anilist.updateEntry(Number(id), "CURRENT", undefined, listProgress[id] || undefined, undefined, undefined), "hi")
+                listStatus[id] = "CURRENT"
+                binge = binge.filter(x => x.id !== id)
+                try { $storage.set("giga.binge", binge) } catch (e) { }
+                alRefresh("hi")
+                ctx.toast.success("Moved to Watching")
+            } catch (e) { ctx.toast.error("Could not change the status: " + e) }
+            tray.update()
+        }
+        function bingeView() {
+            const small = { style: { fontSize: ".75rem", opacity: ".7" } }
+            const list = binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING")
+            return tray.stack([
+                tray.flex([
+                    tray.button("← Back", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-back-b", () => { trayView = "main"; tray.update() }) }),
+                    tray.text("🍿 Ready to binge", { style: { fontWeight: "700" } }),
+                ], { gap: 2 }),
+                tray.text("Paused or Planning shows whose German or English dub is now complete.", small),
+                ...(list.length ? list.map(x => {
+                    const m = listMedia[x.id]
+                    return tray.flex([
+                        tray.text((x.lang === "de" ? "🇩🇪 " : "🇬🇧 ") + (m ? titleOf(m) : x.id) + " · " + (listStatus[x.id] === "PAUSED" ? "Paused" : "Planning"), { style: { fontSize: ".8rem", flex: "1" } }),
+                        tray.button("Open", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-b-open-" + x.id + x.lang, () => ctx.screen.navigateTo("/entry", { id: x.id })) }),
+                        tray.button("Move to Watching", { intent: "primary", size: "sm", onClick: ctx.eventHandler("giga-b-mv-" + x.id + x.lang, () => moveToWatching(x.id)) }),
+                        tray.button("✕", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-b-x-" + x.id + x.lang, () => { binge = binge.filter(y => !(y.id === x.id && y.lang === x.lang)); try { $storage.set("giga.binge", binge) } catch (e) { } tray.update() }) }),
+                    ], { gap: 1, style: { alignItems: "center" } })
+                }) : [tray.text("Nothing yet. When a dub finishes for a Paused or Planning show, it shows up here.", small)]),
+            ], { gap: 2 })
+        }
+
+        // ---- calendar export (.ics) of upcoming dub episodes for your list
+        function icsText() {
+            const pad = (n) => (n < 10 ? "0" : "") + n
+            const stamp = (t) => { const d = new Date(t); return d.getUTCFullYear() + pad(d.getUTCMonth() + 1) + pad(d.getUTCDate()) + "T" + pad(d.getUTCHours()) + pad(d.getUTCMinutes()) + "00Z" }
+            const escI = (x) => String(x || "").replace(/\\/g, "\\\\").replace(/[,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n")
+            const now = Date.now(), until = now + 45 * 86400000
+            const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GIGA//Seanime dub schedule//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:GIGA dub schedule"]
+            const add = (uid, t, title, desc) => {
+                lines.push("BEGIN:VEVENT", "UID:" + uid + "@giga", "DTSTAMP:" + stamp(now), "DTSTART:" + stamp(t), "DTEND:" + stamp(t + 30 * 60000), "SUMMARY:" + escI(title), "DESCRIPTION:" + escI(desc), "END:VEVENT")
+            }
+            let n = 0
+            for (const i of dsItems) {
+                const t = new Date(i.dateTime).getTime()
+                const st = listStatus[String(i.mediaId)]
+                if (t < now || t > until || !st || st === "DROPPED" || dsIsHidden(i.mediaId)) continue
+                add("en-" + i.mediaId + "-" + i.episodeNumber, t, "🇬🇧 " + i.title + " – Ep " + i.episodeNumber, "English dub" + (i.delayed ? " (delayed)" : "")); n++
+            }
+            if (prefs.deSched && prefs.asStatus) for (const i of deSchedItems()) {
+                const t = new Date(i.dateTime).getTime()
+                if (t < now || t > until) continue
+                add("de-" + i.mediaId + "-" + i.episodeNumber, t, "🇩🇪 " + i.title + " – Ep " + i.episodeNumber + (i.premiere ? " (German premiere)" : "") + " (est.)", "German dub, estimated date (aniSearch + AniWorld)"); n++
+            }
+            lines.push("END:VCALENDAR")
+            return { text: lines.join("\r\n"), n }
+        }
+        function copyIcs() {
+            const r = icsText()
+            try { ctx.dom.clipboard.write(r.text); ctx.toast.success(r.n + " dub episodes copied as a calendar. Paste into a text file, save it as dubs.ics and open it with your calendar app.") }
+            catch (e) { ctx.toast.error("Could not copy: " + e) }
+        }
+
+        // ---- Discover page: dub rows
+        const DISC_HTML = `<!DOCTYPE html><html><head><meta charset="UTF-8"><style>
+html{color-scheme:dark;overflow:hidden}*{box-sizing:border-box}
+body{margin:0;padding:4px 0 8px;background:transparent;color:#ececf1;font:12.5px/1.3 Inter,system-ui,"Segoe UI",sans-serif}
+h4{margin:10px 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:rgba(236,236,241,.45)}
+.l{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.c{flex:none;width:118px;cursor:pointer}.c img{width:118px;height:168px;object-fit:cover;border-radius:10px;background:#222;display:block}
+.c:hover img{outline:2px solid rgba(124,58,237,.8)}
+.t{margin-top:5px;font-weight:600;font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m{color:rgba(236,236,241,.5);font-size:11px;margin-top:2px}.de{color:#FFCE00}
+</style></head><body><div id="o"></div>
+<script>(function(){
+var O=document.getElementById("o");
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function render(d){
+  O.innerHTML="";
+  ((d&&d.rows)||[]).forEach(function(r){
+    if(!r.items||!r.items.length)return;
+    var h=document.createElement("h4");h.textContent=r.title;O.appendChild(h);
+    var L=document.createElement("div");L.className="l";
+    r.items.forEach(function(it){
+      var c=document.createElement("div");c.className="c";c.title=it.t;
+      c.innerHTML='<img src="'+esc(it.img)+'" alt="" loading="lazy"><div class="t">'+esc(it.t)+'</div><div class="m">'+esc(it.m)+'</div>';
+      c.addEventListener("click",function(){window.webview&&window.webview.send("open",{id:it.id})});
+      L.appendChild(c);
+    });
+    O.appendChild(L);
+  });
+}
+if(window.webview)window.webview.on("disc",function(x){render(x)});
+})();</script></body></html>`
+        let discView = null, discAt = 0, discBusy = false, discMedia = safeGet("giga.discMedia") || null
+        const discState = ctx.state({ rows: [] })
+        try {
+            discView = ctx.newWebview({ slot: "after-discover-screen-header", fullWidth: true, autoHeight: true, hidden: true })
+            discView.channel.sync("disc", discState)
+            discView.channel.on("open", (d) => { if (d && d.id) ctx.screen.navigateTo("/entry", { id: String(d.id) }) })
+            discView.setContent(() => DISC_HTML)
+        } catch (e) { hErr("discover rows", e) }
+        async function loadDiscover() {
+            if (!discView || discBusy) return
+            if (!prefs.discRows) { discView.hide(); return }
+            if (!discMedia || Date.now() - (discMedia.at || 0) > 6 * 3600000) {
+                discBusy = true
+                try {
+                    const SEAS = ["WINTER", "SPRING", "SUMMER", "FALL"]
+                    const d = new Date(), season = SEAS[Math.floor(d.getUTCMonth() / 3)], year = d.getUTCFullYear()
+                    const out = []
+                    for (const st of [["RELEASING"], ["FINISHED"]]) {
+                        const res = await alCall(() => $anilist.listAnime(1, undefined, 50, ["POPULARITY_DESC"], st, undefined, undefined, st[0] === "RELEASING" ? undefined : season, st[0] === "RELEASING" ? undefined : year, undefined, false), "lo")
+                        const media = (res && res.Page && res.Page.media) || (res && res.page && res.page.media) || []
+                        for (let i = 0; i < media.length; i++) {
+                            const m = media[i]
+                            if (!m || !m.id) continue
+                            const t = m.title || {}
+                            out.push({ id: String(m.id), t: String(t.userPreferred || t.english || t.romaji || ""), img: String((m.coverImage && (m.coverImage.large || m.coverImage.medium)) || ""), st: String(m.status || ""), ep: Number(m.episodes) || 0 })
+                        }
+                    }
+                    discMedia = { at: Date.now(), list: out }
+                    try { $storage.set("giga.discMedia", discMedia) } catch (e) { }
+                    hOk("discover rows", out.length + " shows checked")
+                } catch (e) { hErr("discover rows", e) }
+                discBusy = false
+            }
+            const list = (discMedia && discMedia.list) || []
+            const mark = (x) => listStatus[x.id] ? " · " + (ST_LABEL[listStatus[x.id]] || "") : ""
+            const de = [], en = []
+            const seenIds = {}
+            for (const x of list) {
+                if (seenIds[x.id]) continue
+                seenIds[x.id] = true
+                const g = germanInfo(x.id)
+                if (g && g.kind === "dub") de.push({ id: x.id, t: x.t, img: x.img, m: (g.complete ? "German dub complete" : g.dub ? "German " + g.dub + "/" + (g.total || "?") : "German dub") + mark(x) })
+                if (hasEnglishDub(x.id)) { const s = dsForShow(x.id); en.push({ id: x.id, t: x.t, img: x.img, m: (s && s.next ? "EN ep " + s.next.e + " " + fmtD(s.next.d) : "English dub") + mark(x) }) }
+            }
+            discState.set({ rows: [{ title: "🇩🇪 With German dub · airing & this season", items: de.slice(0, 30) }, { title: "🇬🇧 With English dub · airing & this season", items: en.slice(0, 30) }] })
+            if (de.length || en.length) discView.show(); else discView.hide()
+        }
+
+        // ---- switches
+        const fEpTab = ctx.fieldRef(!!prefs.epTab), fDubMissing = ctx.fieldRef(!!prefs.dubMissing), fDubDone = ctx.fieldRef(!!prefs.dubDone)
+        const fRpc = ctx.fieldRef(String(prefs.rpc || "off")), fDisc = ctx.fieldRef(!!prefs.discRows)
+        fEpTab.onValueChange((v) => { prefs.epTab = !!v; savePrefs() })
+        fDubMissing.onValueChange((v) => { prefs.dubMissing = !!v; savePrefs(); push123() })
+        fDubDone.onValueChange((v) => { prefs.dubDone = !!v; savePrefs() })
+        fRpc.onValueChange((v) => { prefs.rpc = String(v || "off"); savePrefs(); push123() })
+        fDisc.onValueChange((v) => { prefs.discRows = !!v; savePrefs(); loadDiscover() })
 
         // ---- start
         dsPush()
@@ -2833,10 +3138,12 @@ setInterval(render,60000);render()})();</script></body></html>`
         every("deschedule", "*/30 * * * *", 30 * 60 * 1000, () => dePushSchedule())
         every("dubschedule", "5,35 * * * *", 30 * 60 * 1000, () => dsFetch(false))
         every("german", "23 6 * * *", 86400000, () => loadGermanData())
-        every("badge", "*/5 * * * *", 5 * 60 * 1000, () => updateTrayBadge())
+        every("badge", "*/5 * * * *", 5 * 60 * 1000, () => { updateTrayBadge(); push123(); checkDubComplete() })
+        every("discover", "29 */6 * * *", 6 * 3600000, () => loadDiscover())
+        ctx.setTimeout(() => { push123(); checkDubComplete(); loadDiscover() }, 15000)
         try { if (cronMode === "cron" && !ctx.cron.hasStarted()) ctx.cron.start() } catch (e) { hErr("cron", e) }
 
-        tray.render(() => trayView === "dubs" ? dubsView() : trayView === "check" ? checkView() : trayView === "ready" ? readyView() : trayView === "new" ? newDubsView() : trayView === "sequels" ? sequelsView() : trayView === "health" ? healthView() : tray.stack([
+        tray.render(() => trayView === "dubs" ? dubsView() : trayView === "check" ? checkView() : trayView === "ready" ? readyView() : trayView === "new" ? newDubsView() : trayView === "sequels" ? sequelsView() : trayView === "health" ? healthView() : trayView === "binge" ? bingeView() : tray.stack([
             tray.text("GIGA", { style: { fontWeight: "700", fontSize: "1rem" } }),
             tray.flex([
                 prefs.ready ? tray.button("🇩🇪 Ready in German", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ready", () => { trayView = "ready"; readyPage = 0; tray.update() }) }) : tray.text(""),
@@ -2844,6 +3151,8 @@ setInterval(render,60000);render()})();</script></body></html>`
                 prefs.dsOn ? tray.button("🎙️ Dub schedule", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-ds", () => { trayView = "dubs"; tray.update() }) }) : tray.text(""),
                 prefs.checklist ? tray.button("✅ Checklist", { intent: "primary-subtle", size: "sm", onClick: ctx.eventHandler("giga-check", () => { trayView = "check"; trayCheckPage = 0; computeAllChecks(); tray.update() }) }) : tray.text(""),
                 prefs.sequels ? tray.button("➡️ Sequels" + (sequels.length ? " (" + sequels.length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-sequels", () => { trayView = "sequels"; tray.update() }) }) : tray.text(""),
+                prefs.dubDone ? tray.button("🍿 Ready to binge" + (binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length ? " (" + binge.filter(x => listStatus[x.id] === "PAUSED" || listStatus[x.id] === "PLANNING").length + ")" : ""), { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-binge", () => { trayView = "binge"; tray.update() }) }) : tray.text(""),
+                tray.button("📅 Copy dub calendar", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-ics", () => copyIcs()) }),
                 tray.button("🩺 Health", { intent: "gray-subtle", size: "sm", onClick: ctx.eventHandler("giga-health", () => { trayView = "health"; tray.update() }) }),
             ], { gap: 2, style: { flexWrap: "wrap" } }),
             tray.flex([
@@ -2884,6 +3193,12 @@ setInterval(render,60000);render()})();</script></body></html>`
             tray.switch("Right-click menu on anime cards", { fieldRef: fMenus }),
             tray.switch("Give way to Seanime & other plugins (sequels, watch order, English badges)", { fieldRef: fGive }),
             tray.switch("German dub status from aniSearch (live, once a day)", { fieldRef: fAsApi }),
+            heading("1.23"),
+            tray.switch("\"Dub\" episode tab on anime pages", { fieldRef: fEpTab }),
+            tray.switch("Missing episodes: only count what your dub has", { fieldRef: fDubMissing }),
+            tray.switch("Alert when a dub completes for Paused/Planning shows", { fieldRef: fDubDone }),
+            tray.switch("Dub rows on the Discover page", { fieldRef: fDisc }),
+            tray.select("Discord status: dub language", { options: [{ label: "Off", value: "off" }, { label: "Auto (German if dubbed, else English)", value: "auto" }, { label: "German", value: "german" }, { label: "English", value: "english" }], fieldRef: fRpc }),
             tray.select("English dub confidence (MyDubList)", { options: [{ label: "Low", value: "low" }, { label: "Normal", value: "normal" }, { label: "High", value: "high" }, { label: "Very High", value: "very-high" }], fieldRef: fEnConf }),
             tray.text("Don't like 1.6? Every new feature has a switch above. Full rollback: see the GIGA README.", small),
         ], { gap: 3 }))
@@ -2950,6 +3265,7 @@ setInterval(render,60000);render()})();</script></body></html>`
             ensureStyle()
             showOrder(currentId, false)
             ctx.setTimeout(refreshAll, 300)
+            if (currentPath.startsWith("/discover")) loadDiscover()
         })
         // Lists every 2 minutes (Seanime's cached copy, no extra AniList calls) (new entries, airing times); countdowns every minute
         ctx.setInterval(() => loadLists(false), 120000)
